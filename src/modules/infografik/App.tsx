@@ -9,9 +9,10 @@ import {
   Download, FileJson, FolderOpen, Image as ImageIcon, Info, Move, Plus, Printer, RotateCcw, Trash2, Undo2,
 } from 'lucide-react';
 import {
-  DEFAULT, FONT_LIMITS, FontKey, KEYS, LevelKey, PAGE_H, PAGE_W, renderSvg, RenderResult,
+  DEFAULT, FONT_FAMILY, FONT_LIMITS, FontKey, KEYS, LevelKey, PAGE_H, PAGE_W, renderSvg, RenderResult,
 } from './engine.ts';
-import ocrbUrl from './assets/OCRB.ttf?url';
+// Carlito = klon Calibri berlesen terbuka (OFL) dengan lebar huruf yang sama.
+import carlitoUrl from './assets/Carlito-Regular.ttf?url';
 import cityUrl from './assets/city.png?url';
 
 const STORAGE_KEY = 'tide-editor-v1';
@@ -100,6 +101,34 @@ function loadInitial(): FormState {
   return formFromConfig(DEFAULT);
 }
 
+/**
+ * Cuba dapatkan fail fon Calibri sebenar daripada komputer pengguna
+ * (Local Font Access API — Chrome/Edge, pengguna akan diminta kebenaran sekali).
+ * Pulangkan null jika tidak disokong / tidak dibenarkan / tiada Calibri.
+ */
+async function localCalibriBase64(): Promise<string | null> {
+  try {
+    const q = (window as any).queryLocalFonts;
+    if (typeof q !== 'function') return null;
+    const fonts: any[] = await q({ postscriptNames: ['Calibri'] });
+    const font = fonts.find((f) => f.postscriptName === 'Calibri');
+    if (!font) return null;
+    const blob: Blob = await font.blob();
+    const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+    // Hanya TrueType (0x00010000) yang disokong oleh jsPDF
+    if (!(head[0] === 0 && head[1] === 1 && head[2] === 0 && head[3] === 0)) return null;
+    const url = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+    return url.split(',')[1];
+  } catch {
+    return null;
+  }
+}
+
 async function toDataUrl(url: string): Promise<string> {
   const blob = await (await fetch(url)).blob();
   return new Promise((resolve, reject) => {
@@ -123,10 +152,10 @@ export default function InfografikApp() {
   const dragRef = useRef<{ id: number; x: number; y: number; rect: number[] } | null>(null);
   const deltaRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Muatkan fon OCR-B supaya pratonton sama dengan PDF
+  // Fon Calibri: guna Calibri komputer jika ada, jika tidak Carlito (metrik sama)
   useEffect(() => {
     try {
-      const face = new FontFace('OCRB', `url(${ocrbUrl})`);
+      const face = new FontFace(FONT_FAMILY, `local('Calibri'), local('Calibri Regular'), url(${carlitoUrl})`);
       face.load().then((f) => { (document.fonts as any).add(f); setForm((s) => ({ ...s })); }).catch(() => {});
     } catch { /* pelayar lama */ }
   }, []);
@@ -218,8 +247,10 @@ export default function InfografikApp() {
     let host: HTMLDivElement | null = null;
     try {
       const d = configFromForm(form);
-      const [{ jsPDF }, { svg2pdf }, cityData, fontData] = await Promise.all([
-        import('jspdf'), import('svg2pdf.js'), toDataUrl(cityUrl), toDataUrl(ocrbUrl),
+      const localCalibri = await localCalibriBase64();
+      const [{ jsPDF }, { svg2pdf }, cityData, fontB64] = await Promise.all([
+        import('jspdf'), import('svg2pdf.js'), toDataUrl(cityUrl),
+        localCalibri ? Promise.resolve(localCalibri) : toDataUrl(carlitoUrl).then((u) => u.split(',')[1]),
       ]);
       const r = renderSvg(d, cityData);
       host = document.createElement('div');
@@ -228,16 +259,18 @@ export default function InfografikApp() {
       document.body.appendChild(host);
       const svgEl = host.querySelector('svg')!;
       const doc = new jsPDF({ unit: 'pt', format: [PAGE_W, PAGE_H], orientation: 'portrait', compress: true });
-      doc.addFileToVFS('OCRB.ttf', fontData.split(',')[1]);
-      doc.addFont('OCRB.ttf', 'OCRB', 'normal');
-      doc.setFont('OCRB', 'normal');
+      doc.addFileToVFS('Calibri.ttf', fontB64);
+      doc.addFont('Calibri.ttf', FONT_FAMILY, 'normal');
+      doc.setFont(FONT_FAMILY, 'normal');
       await svg2pdf(svgEl, doc, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
       doc.setProperties({
         title: `${r.config.title} - Aras Pasang Surut`,
         subject: 'A4; margin jilidan kiri 30 mm; jarak aras skematik',
       });
       doc.save(`${safeName(r.config.title)}_A4.pdf`);
-      setStatus({ text: 'PDF dimuat turun. Cetak pada Actual Size / 100% untuk mengekalkan margin jilidan.' });
+      setStatus({
+        text: `PDF dimuat turun (fon ${localCalibri ? 'Calibri' : 'Carlito — sama saiz dengan Calibri'}). Cetak pada Actual Size / 100% untuk mengekalkan margin jilidan.`,
+      });
     } catch (e: any) {
       console.error(e);
       setStatus({ text: 'Ralat menjana PDF. Cuba butang Cetak dan pilih "Save as PDF".', error: true });

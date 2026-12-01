@@ -3,6 +3,7 @@
  *
  * Port TypeScript daripada renderer.py + assets/template.py (Editor Infografik v3).
  * Semua koordinat, warna, saiz dan peraturan pengesahan dikekalkan.
+ * Fon output: Calibri (Carlito digunakan apabila Calibri tiada — metrik sama).
  * Rajah dihasilkan sebagai SVG (unit = mata PDF, A4 potret) supaya sama
  * untuk pratonton di skrin dan untuk eksport PDF.
  */
@@ -74,11 +75,24 @@ const BIND_S = ((210 - 30 - 15) * MM) / 551;
 const BIND_TX = 30 * MM - 31 * BIND_S;
 const BIND_TY = PAGE_H - (PAGE_H - 713 * BIND_S) / 2 - BIND_S * (PAGE_H - 34);
 
-// Metrik fon OCR-B (monospace) — diambil daripada OCRB.TTF
-const OCRB_ADVANCE = 0.60205078125;
-const OCRB_ASCENT = 0.7060546875;
-const OCRB_DESCENT = -0.16455078125;
-export const stringWidth = (t: string, size: number) => [...t].length * OCRB_ADVANCE * size;
+// Metrik fon Calibri (lebar huruf sama dengan Carlito, klon Calibri berlesen OFL).
+// Lebar dalam unit fon (unitsPerEm 2048) bagi U+0020–U+024F; 0 = tiada glif.
+const CALIBRI_UPM = 2048;
+const CALIBRI_FIRST = 0x20;
+const CALIBRI_NOTDEF = 1038;
+const CALIBRI_WIDTHS = [463,667,821,1020,1038,1464,1397,452,621,621,1020,1020,511,627,517,791,1038,1038,1038,1038,1038,1038,1038,1038,1038,1038,548,548,1020,1020,1020,949,1831,1185,1114,1092,1260,1000,941,1292,1276,516,653,1064,861,1751,1322,1356,1058,1378,1112,941,998,1314,1162,1822,1063,998,959,628,791,628,1020,1020,596,981,1076,866,1076,1019,625,964,1076,470,490,931,470,1636,1076,1080,1076,1076,714,801,686,1076,925,1464,887,927,809,644,943,644,1020,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,463,667,1020,1038,1020,1038,1020,1020,804,1709,824,1049,1020,0,1038,807,694,1020,688,685,598,1126,1200,517,629,504,865,1049,1303,1375,1383,949,1185,1185,1185,1185,1185,1185,1563,1092,1000,1000,1000,1000,516,516,516,516,1279,1322,1356,1356,1356,1356,1356,1020,1359,1314,1314,1314,1314,998,1058,1080,981,981,981,981,981,981,1583,866,1019,1019,1019,1019,470,470,470,470,1076,1076,1080,1080,1080,1080,1080,1020,1084,1076,1076,1076,1076,927,1076,927,1185,981,1185,981,1185,981,1092,866,1092,866,1092,866,1092,866,1260,1164,1279,1130,1000,1019,1000,1019,1000,1019,1000,1019,1000,1019,1292,964,1292,964,1292,964,1292,964,1276,1076,1344,1091,516,470,516,470,516,470,516,470,516,470,1170,960,653,490,1064,931,931,861,470,861,470,866,540,1118,765,880,507,1322,1076,1322,1076,1322,1076,1186,1287,1076,1356,1080,1356,1080,1356,1080,1775,1740,1112,714,1112,714,1112,714,941,801,941,801,941,801,941,801,998,686,998,708,998,700,1314,1076,1314,1076,1314,1076,1314,1076,1314,1076,1314,1076,1822,1464,998,927,998,959,809,959,809,959,809,497,1130,1260,1101,1076,1088,1076,1122,1181,947,1279,1406,1101,1076,1072,1000,1317,970,941,1020,1294,1162,1603,592,550,1064,931,577,948,1801,1322,1100,1356,1428,1184,1583,1342,1252,1076,1112,941,801,939,882,736,1087,686,998,1478,1234,1360,1314,1090,1020,959,809,970,970,970,870,1038,1038,872,801,1076,499,809,1175,667,2219,2069,1885,1539,1351,960,1975,1812,1566,1185,981,516,470,1356,1080,1314,1076,1314,1076,1314,1076,1314,1076,1314,1076,1019,1185,981,1185,981,1563,1583,1292,1100,1292,964,1064,931,1356,1080,1356,1080,970,970,490,2197,2069,1885,1292,964,1832,1236,1322,1076,1185,981,1563,1583,1359,1084,1185,981,1185,981,1000,1019,1000,1019,516,470,516,470,1356,1080,1356,1080,1112,714,1112,714,1314,1076,1314,1076,941,801,998,686,970,970,1276,1076,1316,1229,1038,1038,1007,844,1185,981,1000,1019,1356,1080,1356,1080,1356,1080,1356,1080,998,927,649,1259,686,490,1683,1682,1185,1092,866,861,998,801,809,916,916,1131,1349,1173,1000,1019,673,576,1290,1076,1129,767,1184,994];
+const FONT_ASCENT = 0.75;
+const FONT_DESCENT = -0.25;
+export const FONT_FAMILY = 'IfgCalibri';
+const charWidth = (ch: string) => {
+  const w = CALIBRI_WIDTHS[(ch.codePointAt(0) ?? 0) - CALIBRI_FIRST];
+  return (w ? w : CALIBRI_NOTDEF) / CALIBRI_UPM;
+};
+export const stringWidth = (t: string, size: number) => {
+  let total = 0;
+  for (const ch of t) total += charWidth(ch);
+  return total * size;
+};
 
 // Kedudukan gambar bangunan (dari jejak alfa city.png 1448x1086, bbox 42,133,1410,946)
 const IMG_SCALE = 57 / (1410 - 42);
@@ -170,7 +184,7 @@ export interface TitleGeometry {
 
 export function titleGeometry(cfg: InfografikConfig): TitleGeometry {
   const s = BIND_S, tx = BIND_TX, ty = BIND_TY, w = PAGE_W, h = PAGE_H;
-  const lineFactor = Math.max(1, 1 / (OCRB_ASCENT - OCRB_DESCENT));
+  const lineFactor = Math.max(1, 1 / (FONT_ASCENT - FONT_DESCENT));
   const defaultX = (30 * MM + w - 7 * MM) / 2;
   const rects: number[][] = [];
   for (const [key, y] of [['title', 791], ['subtitle', 763], ['english', 744]] as const) {
@@ -178,8 +192,8 @@ export function titleGeometry(cfg: InfografikConfig): TitleGeometry {
     const size = cfg.fonts[key];
     const width = stringWidth(cfg[key], size) * s;
     const baseline = h - (y * s + ty) - HEADING_UP;
-    const asc = OCRB_ASCENT * lineFactor * size * s;
-    const desc = OCRB_DESCENT * lineFactor * size * s;
+    const asc = FONT_ASCENT * lineFactor * size * s;
+    const desc = FONT_DESCENT * lineFactor * size * s;
     rects.push([defaultX - width / 2, baseline - asc, defaultX + width / 2, baseline - desc]);
   }
   const g = [
@@ -299,7 +313,7 @@ class SvgCanvas {
     const sy = this.inDiagram ? -1 / DIAGRAM_Y_SCALE : -1;
     const a = anchor === 'middle' ? ' text-anchor="middle"' : '';
     this.out.push(
-      `<text transform="matrix(1 0 0 ${f(sy)} ${f(x)} ${f(y)})" font-family="OCRB" font-size="${f(size)}" fill="${this.fillCol}"${this.fa()}${a} xml:space="preserve"${extraAttr}>${esc(t)}</text>`,
+      `<text transform="matrix(1 0 0 ${f(sy)} ${f(x)} ${f(y)})" font-family="${FONT_FAMILY}" font-size="${f(size)}" fill="${this.fillCol}"${this.fa()}${a} xml:space="preserve"${extraAttr}>${esc(t)}</text>`,
     );
   }
 }
@@ -564,7 +578,7 @@ export function renderSvg(data: any, cityHref: string): RenderResult {
     else line(refLeft, y, WAVE_X, y, col, 0.5, [3, 3]);
     right(valueText, valueRight, y - fs * 0.33, fs, col);
     const ls = cfg.fonts.labels;
-    const ly = y - (OCRB_ASCENT * 1000 * ls) / 2000;
+    const ly = y - (FONT_ASCENT * 1000 * ls) / 2000;
     txt(printed[i], LABEL_X, ly, ls, col);
   });
 
