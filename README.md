@@ -4,11 +4,13 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 
 | Modul | Fungsi |
 |---|---|
+| **Graf Pasang Surut (T-Curve)** | Penjana graf pasang surut bulanan, fasa bulan, laporan tahunan, ringkasan aras laut min (MSL), direktori stesen |
 | **Buku Rekod Pasang Surut** | Jadual ketinggian sejam (Table of Hourly Heights), aras laut min harian & bulanan, hidrograf, pratonton buku & PDF, pengurusan berbilang stesen |
 | **Analisis Aras Laut** | Pembukuan aras laut: tertinggi, terendah, min bulanan & tahunan, graf variasi bulanan, penyunting data, eksport PDF/CSV |
+| **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
 
 Tukar modul melalui bar di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
-Pautan terus ke modul: `.../#rekod` atau `.../#analisis`.
+Pautan terus ke modul: `.../#tcurve`, `.../#rekod`, `.../#analisis` atau `.../#perbandingan`.
 
 ## Jalankan di komputer
 
@@ -18,6 +20,16 @@ Perlu [Node.js](https://nodejs.org) 20 atau lebih baharu.
 npm install
 npm run dev        # buka http://localhost:3000
 npm run build      # hasil binaan dalam folder dist/
+```
+
+### Laporan AI Gemini (pilihan)
+
+Butang laporan AI dalam modul **Cerapan vs Ramalan** memerlukan pelayan. Versi web (GitHub Pages / Blogger)
+akan memaparkan ringkasan heuristik tempatan sahaja. Untuk laporan AI penuh di komputer sendiri:
+
+```bash
+cp .env.example .env      # isikan GEMINI_API_KEY
+npm run dev:server        # buka http://localhost:3000
 ```
 
 ## Terbitan ke GitHub Pages
@@ -60,8 +72,11 @@ src/
   App.tsx                 # rangka utama + pemilih modul
   index.css               # gaya bersama + tetapan cetakan setiap modul
   modules/
+    tcurve/               # Graf Pasang Surut (T-Curve)
     rekod/                # Buku Rekod Pasang Surut
     analisis/             # Analisis Aras Laut
+    perbandingan/         # Cerapan vs Ramalan
+server.ts                 # pelayan pilihan untuk laporan AI Gemini
 public/assets/SHD22_Langkawi.TXT   # data contoh Pulau Langkawi 2022
 ```
 

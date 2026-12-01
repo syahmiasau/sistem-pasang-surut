@@ -14,6 +14,27 @@
   }
 }
 
+/* ===================== Modul: Graf Pasang Surut (T-Curve) ===================== */
+
+.font-serif-italic {
+  font-family: 'Instrument Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
+  font-style: italic;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.geometric-grid-bg {
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.geometric-dot-dark {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 /* ===================== Modul: Buku Rekod Pasang Surut ===================== */
 
 /* Portrait paper simulated container styling */

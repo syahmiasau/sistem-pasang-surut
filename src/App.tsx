@@ -1,8 +1,10 @@
 /**
  * Sistem Pasang Surut Bersepadu (JUPEM)
  * Gabungan modul:
+ *  - Graf Pasang Surut (T-Curve) — penjana graf bulanan, fasa bulan, laporan tahunan, ringkasan MSL
  *  - Buku Rekod Pasang Surut (Jadual Ketinggian Sejam & Aras Laut Min Harian/Bulanan)
  *  - Analisis / Pembukuan Aras Laut (Tertinggi, Terendah, Min Bulanan/Tahunan, Graf Variasi)
+ *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
  *
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang
  * apabila pengguna bertukar tab.
@@ -12,11 +14,13 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { BookOpen, BarChart3, Waves } from 'lucide-react';
+import { BookOpen, BarChart3, GitCompareArrows, LineChart, Waves } from 'lucide-react';
+import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
 import AnalisisApp from './modules/analisis/App.tsx';
+import PerbandinganApp from './modules/perbandingan/App.tsx';
 
-type ModuleKey = 'rekod' | 'analisis';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan';
 
 interface ModuleDef {
   key: ModuleKey;
@@ -26,6 +30,12 @@ interface ModuleDef {
 }
 
 const MODULES: ModuleDef[] = [
+  {
+    key: 'tcurve',
+    label: 'Graf Pasang Surut',
+    subtitle: 'Graf bulanan, fasa bulan, laporan tahunan & ringkasan MSL',
+    icon: LineChart,
+  },
   {
     key: 'rekod',
     label: 'Buku Rekod Pasang Surut',
@@ -37,6 +47,12 @@ const MODULES: ModuleDef[] = [
     label: 'Analisis Aras Laut',
     subtitle: 'Tertinggi, terendah, min & graf variasi',
     icon: BarChart3,
+  },
+  {
+    key: 'perbandingan',
+    label: 'Cerapan vs Ramalan',
+    subtitle: 'Kawalan mutu, pembetulan graf & penerbitan JUPEM',
+    icon: GitCompareArrows,
   },
 ];
 
@@ -51,7 +67,7 @@ function readInitialModule(): ModuleKey {
   } catch {
     /* abaikan */
   }
-  return 'rekod';
+  return 'tcurve';
 }
 
 export default function App() {
@@ -111,11 +127,17 @@ export default function App() {
       </div>
 
       {/* Modul — kekal dipasang, hanya yang aktif dipaparkan */}
+      <div className="module-tcurve flex-1 flex flex-col" hidden={activeModule !== 'tcurve'}>
+        <TcurveApp />
+      </div>
       <div className="module-rekod flex-1 flex flex-col" hidden={activeModule !== 'rekod'}>
         <RekodApp />
       </div>
       <div className="module-analisis flex-1 flex flex-col" hidden={activeModule !== 'analisis'}>
         <AnalisisApp />
+      </div>
+      <div className="module-perbandingan flex-1 flex flex-col" hidden={activeModule !== 'perbandingan'}>
+        <PerbandinganApp isActive={activeModule === 'perbandingan'} />
       </div>
     </div>
   );
