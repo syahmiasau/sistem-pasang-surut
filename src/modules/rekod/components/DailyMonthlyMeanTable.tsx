@@ -16,7 +16,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
   return (
     <div className="flex justify-center my-4">
       {/* Portrait Document Outer Wrapper matching exact reference layout */}
-      <div className="w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
+      <div className="w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
         {/* Centered Bilingual Header */}
         <div className="text-center mb-6 font-mono-tide">
           <h1 className="text-sm sm:text-[15px] font-bold uppercase text-black">

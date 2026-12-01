@@ -44,7 +44,10 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
       }}
     >
       {/* Document Content with clean A4 publication margins */}
-      <div className="px-8 sm:px-14 pt-14 pb-16 relative z-10 flex flex-col space-y-16">
+      <div
+        className="pt-14 pb-16 relative z-10 flex flex-col space-y-16"
+        style={{ paddingLeft: `${(30 / 210) * 100}%`, paddingRight: `${(12 / 210) * 100}%` }} /* margin jilidan buku: kiri 30 mm, kanan 12 mm */
+      >
         {/* Main Station Header */}
         <div className="text-center">
           <h1

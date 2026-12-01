@@ -107,12 +107,17 @@
 
 @page rekod {
   size: A4 portrait;
-  margin: 10mm 12mm 10mm 26mm;
+  margin: 10mm 12mm 10mm 30mm; /* margin jilidan buku */
+}
+
+@page tcurve {
+  size: A4 portrait;
+  margin: 10mm 12mm 10mm 30mm; /* margin jilidan buku */
 }
 
 @page analisis {
   size: A4 portrait;
-  margin: 10mm 10mm 10mm 10mm;
+  margin: 10mm 0; /* margin kiri/kanan datang daripada dokumen (30 mm / 12 mm) */
 }
 
 @page infografik {
@@ -163,6 +168,11 @@
   .module-rekod th,
   .module-rekod td {
     border-color: #000000 !important;
+  }
+
+  /* --- T CURVE --- */
+  .module-tcurve {
+    page: tcurve;
   }
 
   /* --- Analisis Aras Laut --- */

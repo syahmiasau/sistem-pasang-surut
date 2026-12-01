@@ -118,7 +118,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
         <div
           className={`bg-white shadow-lg border border-slate-300 transition-all text-black ${
             isPortraitFrame
-              ? 'w-full max-w-[820px] py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 min-h-[1120px] flex flex-col print:p-0 print:shadow-none print:border-none'
+              ? 'w-full max-w-[820px] py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] flex flex-col print:p-0 print:shadow-none print:border-none'
               : 'w-full p-4 sm:p-6 md:p-8'
           }`}
         >

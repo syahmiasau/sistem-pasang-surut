@@ -87,12 +87,13 @@ function renderMonthlyHourlyPdfPage(
   doc.setLineJoin('miter');
 
   // Asymmetric book-binding margins: 26mm left gutter, 12mm right margin
-  const colX0 = 26;
-  const dayColW = 8.8;
-  const hourColW = 6.3; // 24 * 6.3 = 151.2mm
-  const meanColW = 12.0;
-  const totalW = dayColW + 24 * hourColW + meanColW; // 172.0mm
-  const centerX = colX0 + totalW / 2; // 112.0mm
+  // Margin jilidan buku: kiri 30 mm, kanan 12 mm (lebar 168 mm)
+  const colX0 = 30;
+  const dayColW = 8.6;
+  const hourColW = 6.15; // 24 * 6.15 = 147.6mm
+  const meanColW = 11.8;
+  const totalW = dayColW + 24 * hourColW + meanColW; // 168.0mm
+  const centerX = colX0 + totalW / 2; // 114.0mm
 
   // Centered bilingual header over printable area (Monospace matching reference PDF)
   doc.setFont('courier', 'bold');
@@ -254,11 +255,12 @@ function renderDailyMonthlyMeanPdfPage(
   doc.setLineJoin('miter');
 
   // Asymmetric book-binding margins: 26mm left gutter, 12mm right margin
-  const colX0 = 26;
-  const dayColW = 12.4;
-  const monthColW = 13.3; // 12 * 13.3 = 159.6mm
-  const totalW = dayColW + 12 * monthColW; // 172.0mm
-  const centerX = colX0 + totalW / 2; // 112.0mm
+  // Margin jilidan buku: kiri 30 mm, kanan 12 mm (lebar 168 mm)
+  const colX0 = 30;
+  const dayColW = 12.0;
+  const monthColW = 13.0; // 12 * 13.0 = 156.0mm
+  const totalW = dayColW + 12 * monthColW; // 168.0mm
+  const centerX = colX0 + totalW / 2; // 114.0mm
 
   // Centered bilingual header over printable area (Monospace matching reference PDF)
   doc.setFont('courier', 'bold');

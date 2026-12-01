@@ -215,7 +215,7 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
           return (
             <div
               key={`page-${pageNo}`}
-              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] px-8 py-10 sm:px-12 sm:py-12 print:p-4 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-start"
+              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] pl-12 pr-5 py-10 sm:pl-[117px] sm:pr-[47px] sm:py-12 print:py-4 print:px-0 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-start"
               style={{ minHeight: '1080px' }}
             >
               <div>

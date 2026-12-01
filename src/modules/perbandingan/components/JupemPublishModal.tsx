@@ -1176,7 +1176,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
               page-break-after: always !important;
               page-break-inside: avoid !important;
               box-sizing: border-box !important;
-              padding: 12mm 15mm !important;
+              padding: 12mm 12mm 12mm 30mm !important; /* margin jilidan buku */
               background: white !important;
               color: black !important;
               box-shadow: none !important;
@@ -1203,7 +1203,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeCover && (
             <div 
               id="page-cover"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[12mm] pl-[30mm] pr-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div className="border-4 border-double border-slate-900 p-8 h-full flex flex-col justify-between">
                 
@@ -1279,7 +1279,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeDirectory && (
             <div 
               id="page-directory"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[10mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[10mm] pl-[30mm] pr-[10mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Header */}
@@ -1370,7 +1370,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeCurvesJanApr && (
             <div 
               id="page-jan-apr"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[12mm] pl-[30mm] pr-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Station Name Centered */}
@@ -1408,7 +1408,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeCurvesMayAug && (
             <div 
               id="page-may-aug"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[12mm] pl-[30mm] pr-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Station Name Centered */}
@@ -1445,7 +1445,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeCurvesSepDec && (
             <div 
               id="page-sep-dec"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[12mm] pl-[30mm] pr-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Station Name Centered */}
@@ -1482,7 +1482,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeHwLwTable && (
             <div 
               id="page-hwlw-tables"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[10mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[10mm] pl-[30mm] pr-[10mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Title */}
@@ -1613,7 +1613,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
           {includeHydroStats && (
             <div 
               id="page-hydro-stats"
-              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm p-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
+              className="jupem-print-page bg-white w-[210mm] h-[297mm] shadow-2xl rounded-sm py-[12mm] pl-[30mm] pr-[12mm] flex flex-col justify-between text-black shrink-0 relative box-border border border-slate-300 print:border-0 print:shadow-none print:rounded-none"
             >
               <div>
                 {/* Header */}

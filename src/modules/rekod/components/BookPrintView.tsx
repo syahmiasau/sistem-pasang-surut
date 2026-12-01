@@ -83,7 +83,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
           return (
             <section
               key={`hourly-${monthNum}`}
-              className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
+              className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
             >
               <div className="flex-1 flex flex-col">
                 {/* Centered Official Bilingual Header */}
@@ -184,7 +184,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
         {/* PAGE 13: ARAS LAUT MIN HARIAN DAN BULANAN / DAILY AND MONTHLY MEAN SEA LEVELS */}
         <section
           key="daily-monthly-mean"
-          className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
+          className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
         >
           <div>
             {/* Centered Bilingual Header */}
