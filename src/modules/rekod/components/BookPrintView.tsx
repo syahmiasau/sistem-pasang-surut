@@ -85,9 +85,9 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
               key={`hourly-${monthNum}`}
               className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
             >
-              <div>
+              <div className="flex-1 flex flex-col">
                 {/* Centered Official Bilingual Header */}
-                <div className="text-center mb-6 font-mono-tide">
+                <div className="text-center mt-4 mb-8 font-mono-tide">
                   <h2 className="text-sm sm:text-[15px] font-bold uppercase text-black">
                     JADUAL KETINGGIAN SETIAP JAM
                   </h2>
@@ -97,7 +97,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                 </div>
 
                 {/* Left Station Name & Right Month Year */}
-                <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-2.5">
+                <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">
                   <span>{settings.stationName}</span>
                   <span>
                     {monthEng} {settings.year}
@@ -105,7 +105,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                 </div>
 
                 {/* Crisp Boxed Table of 24 Hours in Portrait */}
-                <table className="w-full text-center border-collapse border-2 border-black text-[8px] leading-none font-sans tabular-nums">
+                <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[8px] leading-none font-sans tabular-nums">
                   <thead>
                     <tr className="bg-white font-bold text-black border-b-2 border-black">
                       <th className="py-1 px-0 text-center border border-black w-7 font-bold">

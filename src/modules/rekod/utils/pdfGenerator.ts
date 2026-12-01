@@ -98,24 +98,26 @@ function renderMonthlyHourlyPdfPage(
   doc.setFont('courier', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(0, 0, 0);
-  doc.text('JADUAL KETINGGIAN SETIAP JAM', centerX, 15.5, { align: 'center' });
+  doc.text('JADUAL KETINGGIAN SETIAP JAM', centerX, 19.0, { align: 'center' });
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59);
-  doc.text('TABLE OF HOURLY HEIGHTS', centerX, 20.2, { align: 'center' });
+  doc.text('TABLE OF HOURLY HEIGHTS', centerX, 23.7, { align: 'center' });
 
   // Sub-header row: Left station name, Right month & year (Monospace bold)
   doc.setFont('courier', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
-  doc.text(settings.stationName.toUpperCase(), colX0, 30.2);
-  doc.text(`${monthEng} ${settings.year}`, colX0 + totalW, 30.2, { align: 'right' });
+  doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
+  doc.text(`${monthEng} ${settings.year}`, colX0 + totalW, 34.5, { align: 'right' });
 
-  const startY = 33.5;
+  const startY = 38.0;
   const headerH = 6.5;
-  const rowH = 6.08;
   const daysInMonth = new Date(settings.year, month, 0).getDate();
+  // Isi halaman A4: nota terakhir berakhir ~285 mm (margin bawah 12 mm), tiada ruang kosong
+  const footerExtent = 3.5 + 11.5 + 11.5;
+  const rowH = (285 - footerExtent - startY - headerH) / daysInMonth;
   const totalTableH = headerH + daysInMonth * rowH;
 
   // Pure white table background
@@ -139,7 +141,7 @@ function renderMonthlyHourlyPdfPage(
   // Rows 1..daysInMonth
   for (let d = 1; d <= daysInMonth; d++) {
     const rowTopY = startY + headerH + (d - 1) * rowH;
-    const textY = rowTopY + 4.25;
+    const textY = rowTopY + rowH / 2 + 1.2; // tengah baris
     const dRec = monthRec?.days.find((rec) => rec.day === d);
 
     // DAY column (bold)

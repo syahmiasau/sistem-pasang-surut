@@ -118,12 +118,12 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
         <div
           className={`bg-white shadow-lg border border-slate-300 transition-all text-black ${
             isPortraitFrame
-              ? 'w-full max-w-[820px] py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 min-h-[1120px] print:p-0 print:shadow-none print:border-none'
+              ? 'w-full max-w-[820px] py-8 pl-12 pr-5 sm:py-10 sm:pl-16 sm:pr-7 min-h-[1120px] flex flex-col print:p-0 print:shadow-none print:border-none'
               : 'w-full p-4 sm:p-6 md:p-8'
           }`}
         >
           {/* Centered Official Bilingual Header */}
-          <div className="text-center mb-6 font-mono-tide">
+          <div className="text-center mt-4 mb-8 font-mono-tide">
             <h1 className="text-sm sm:text-[15px] font-bold uppercase text-black">
               JADUAL KETINGGIAN SETIAP JAM
             </h1>
@@ -133,14 +133,14 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
           </div>
 
           {/* Left Station Name & Right Full Month Year */}
-          <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-2.5">
+          <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">
             <span>{settings.stationName}</span>
             <span>{monthEng} {settings.year}</span>
           </div>
 
           {/* Crisp Black Boxed Grid Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-center border-collapse border-2 border-black text-[8px] sm:text-[8.5px] leading-none select-text font-sans tabular-nums">
+          <div className="overflow-x-auto flex-1 flex flex-col">
+            <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[8px] sm:text-[8.5px] leading-none select-text font-sans tabular-nums">
               <thead>
                 <tr className="bg-white font-bold text-black border-b-2 border-black">
                   <th className="py-1 px-0 text-center border border-black w-8 font-bold">
