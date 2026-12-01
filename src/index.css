@@ -53,6 +53,12 @@
   font-weight: 700;
 }
 
+/* ===================== Modul: Infografik Aras ===================== */
+
+.infografik-print-page {
+  display: none;
+}
+
 /* ===================== Cetakan (Print) ===================== */
 
 /* Setiap modul guna margin halaman A4 sendiri (named pages) */
@@ -69,6 +75,11 @@
 @page analisis {
   size: A4 portrait;
   margin: 10mm 10mm 10mm 10mm;
+}
+
+@page infografik {
+  size: A4 portrait;
+  margin: 0;
 }
 
 @media print {
@@ -135,5 +146,33 @@
     margin: 0 !important;
     padding: 0 !important;
     page-break-inside: avoid;
+  }
+
+  /* --- Infografik Aras: cetak halaman A4 sahaja, saiz sebenar --- */
+  .module-infografik {
+    page: infografik;
+  }
+
+  .module-infografik .infografik-noprint {
+    display: none !important;
+  }
+
+  .module-infografik .infografik-root {
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .module-infografik .infografik-print-page {
+    display: block !important;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    line-height: 0;
+  }
+
+  .module-infografik .infografik-print-page > svg {
+    display: block;
+    width: 210mm;
+    height: 297mm;
   }
 }

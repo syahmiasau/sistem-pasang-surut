@@ -7,10 +7,11 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 | **Graf Pasang Surut (T-Curve)** | Penjana graf pasang surut bulanan, fasa bulan, laporan tahunan, ringkasan aras laut min (MSL), direktori stesen |
 | **Buku Rekod Pasang Surut** | Jadual ketinggian sejam (Table of Hourly Heights), aras laut min harian & bulanan, hidrograf, pratonton buku & PDF, pengurusan berbilang stesen |
 | **Analisis Aras Laut** | Pembukuan aras laut: tertinggi, terendah, min bulanan & tahunan, graf variasi bulanan, penyunting data, eksport PDF/CSV |
+| **Infografik Aras** | Editor rajah aras pasang surut A4 (BM, EHW, MHWS … Zero of Tide Gauge): tukar nilai/nama/fon, tambah aras, seret tajuk, eksport PDF, simpan/buka tetapan JSON |
 | **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
 
 Tukar modul melalui bar di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
-Pautan terus ke modul: `.../#tcurve`, `.../#rekod`, `.../#analisis` atau `.../#perbandingan`.
+Pautan terus ke modul: `.../#tcurve`, `.../#rekod`, `.../#analisis`, `.../#perbandingan` atau `.../#infografik`.
 
 ## Jalankan di komputer
 
@@ -76,6 +77,7 @@ src/
     rekod/                # Buku Rekod Pasang Surut
     analisis/             # Analisis Aras Laut
     perbandingan/         # Cerapan vs Ramalan
+    infografik/           # Editor Infografik Aras (port pelayar daripada versi Python)
 server.ts                 # pelayan pilihan untuk laporan AI Gemini
 public/assets/SHD22_Langkawi.TXT   # data contoh Pulau Langkawi 2022
 ```
@@ -83,5 +85,5 @@ public/assets/SHD22_Langkawi.TXT   # data contoh Pulau Langkawi 2022
 ## Ujian
 
 ```bash
-node --experimental-strip-types --test src/modules/rekod/utils/shdParser.test.ts
+node --experimental-strip-types --test src/modules/rekod/utils/shdParser.test.ts src/modules/infografik/engine.test.ts
 ```

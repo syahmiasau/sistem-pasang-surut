@@ -1,0 +1,461 @@
+/**
+ * Modul Editor Infografik Aras Pasang Surut (v3 — seret tajuk)
+ * Port pelayar daripada Editor_Infografik_Langkawi (Python). Tidak memerlukan Python
+ * atau pelayan — rajah dijana terus dalam pelayar dan dieksport sebagai PDF A4.
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Download, FileJson, FolderOpen, Image as ImageIcon, Info, Move, Plus, Printer, RotateCcw, Trash2, Undo2,
+} from 'lucide-react';
+import {
+  DEFAULT, FONT_LIMITS, FontKey, KEYS, LevelKey, PAGE_H, PAGE_W, renderSvg, RenderResult,
+} from './engine.ts';
+import ocrbUrl from './assets/OCRB.ttf?url';
+import cityUrl from './assets/city.png?url';
+
+const STORAGE_KEY = 'tide-editor-v1';
+const MM = 72 / 25.4;
+
+const LEVEL_LABELS = ['Bench Mark (BM)', 'EHW', 'MHWS', 'MHWN', 'MSL*', 'LSD', 'MLWN', 'MLWS', 'Datum Level', 'ELW', 'Chart Datum (TLDM)', 'Zero of Tide Gauge'];
+const FONT_SPECS: Record<FontKey, string> = {
+  title: 'Tajuk utama', subtitle: 'Subtajuk', english: 'Subtajuk Inggeris',
+  values: 'Nilai ketinggian', labels: 'Nama aras', note: 'Nota bawah',
+};
+
+interface FormState {
+  title: string; subtitle: string; english: string;
+  ehw_date: string; elw_date: string; note: string;
+  names: Record<LevelKey, string>;
+  values: Record<LevelKey, string>;
+  fonts: Record<FontKey, string>;
+  extras: { label: string; value: string }[];
+  offset: { x: number; y: number };
+}
+
+function formFromConfig(d: any): FormState {
+  const original = DEFAULT;
+  const names = {} as Record<LevelKey, string>;
+  const values = {} as Record<LevelKey, string>;
+  for (const k of KEYS) {
+    values[k] = Number(d.values?.[k]).toFixed(3);
+    names[k] = d.level_names?.[k] ?? (k === 'bm' ? d.bm_label ?? original.level_names[k] : original.level_names[k]);
+  }
+  const fonts = {} as Record<FontKey, string>;
+  for (const k of Object.keys(FONT_SPECS) as FontKey[]) fonts[k] = String(d.fonts?.[k] ?? original.fonts[k]);
+  return {
+    title: d.title ?? original.title,
+    subtitle: d.subtitle ?? original.subtitle,
+    english: d.english ?? original.english,
+    ehw_date: d.ehw_date ?? original.ehw_date,
+    elw_date: d.elw_date ?? original.elw_date,
+    note: d.note ?? original.note,
+    names, values, fonts,
+    extras: (d.extras ?? []).map((r: any) => ({
+      label: r.label ?? '',
+      value: r.value === undefined || r.value === '' ? '' : Number(r.value).toFixed(3),
+    })),
+    offset: { x: Number(d.title_offset?.x) || 0, y: Number(d.title_offset?.y) || 0 },
+  };
+}
+
+/** Bina objek tetapan daripada borang (sama seperti data() dalam editor asal). */
+function configFromForm(s: FormState) {
+  const d: any = {
+    title: s.title, subtitle: s.subtitle, english: s.english,
+    ehw_date: s.ehw_date, elw_date: s.elw_date, note: s.note,
+    level_names: {}, values: {}, fonts: {}, extras: [], title_offset: { ...s.offset },
+  };
+  for (const k of KEYS) {
+    const name = s.names[k].trim();
+    if (!name) throw new Error('Lengkapkan nama setiap aras.');
+    d.level_names[k] = name;
+    if (!s.values[k].trim()) throw new Error('Lengkapkan semua nilai ketinggian.');
+    d.values[k] = Number(s.values[k]);
+    if (!Number.isFinite(d.values[k])) throw new Error('Semak nilai ketinggian.');
+  }
+  d.bm_label = d.level_names.bm;
+  for (const [k, label] of Object.entries(FONT_SPECS) as [FontKey, string][]) {
+    const [min, max] = FONT_LIMITS[k];
+    const raw = s.fonts[k];
+    const n = Number(raw);
+    if (!raw || !Number.isFinite(n) || n < min || n > max) throw new Error(`Saiz fon ${label} perlu antara ${min} dan ${max}.`);
+    d.fonts[k] = n;
+  }
+  for (const row of s.extras) {
+    const label = row.label.trim();
+    if (!label || !row.value) throw new Error('Isi nama dan nilai untuk semua aras tambahan.');
+    const value = Number(row.value);
+    if (!Number.isFinite(value)) throw new Error('Semak nilai aras tambahan.');
+    d.extras.push({ label, value });
+  }
+  return d;
+}
+
+function loadInitial(): FormState {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && KEYS.every((k) => Number.isFinite(saved.values?.[k]))) return formFromConfig(saved);
+  } catch { /* abaikan */ }
+  return formFromConfig(DEFAULT);
+}
+
+async function toDataUrl(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+const safeName = (t: string) => (t || 'Infografik').replace(/[^a-z0-9_-]/gi, '_');
+
+export default function InfografikApp() {
+  const [form, setForm] = useState<FormState>(loadInitial);
+  const [lastGood, setLastGood] = useState<RenderResult | null>(null);
+  const [status, setStatus] = useState<{ text: string; error?: boolean }>({ text: 'Memuatkan…' });
+  const [busy, setBusy] = useState(false);
+  const [dragDelta, setDragDelta] = useState<{ x: number; y: number } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; rect: number[] } | null>(null);
+  const deltaRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Muatkan fon OCR-B supaya pratonton sama dengan PDF
+  useEffect(() => {
+    try {
+      const face = new FontFace('OCRB', `url(${ocrbUrl})`);
+      face.load().then((f) => { (document.fonts as any).add(f); setForm((s) => ({ ...s })); }).catch(() => {});
+    } catch { /* pelayar lama */ }
+  }, []);
+
+  const offsetDuringDrag = dragDelta
+    ? { x: form.offset.x + dragDelta.x, y: form.offset.y + dragDelta.y }
+    : form.offset;
+
+  // Jana rajah setiap kali borang berubah
+  const result = useMemo(() => {
+    try {
+      const d = configFromForm({ ...form, offset: offsetDuringDrag });
+      return { ok: renderSvg(d, cityUrl) } as const;
+    } catch (e: any) {
+      return { error: e?.message || 'Ralat tidak diketahui.' } as const;
+    }
+  }, [form, offsetDuringDrag.x, offsetDuringDrag.y]);
+
+  useEffect(() => {
+    if ('ok' in result && result.ok) {
+      setLastGood(result.ok);
+      if (!dragDelta) {
+        setStatus({ text: 'Pratonton terkini. Ketiga-tiga baris tajuk boleh diseret bersama.' });
+        try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result.ok.config)); } catch { /* abaikan */ }
+      }
+    } else if ('error' in result) {
+      setStatus({ text: result.error, error: true });
+    }
+  }, [result]);
+
+  const valid = 'ok' in result && !!result.ok;
+  const view = valid ? result.ok! : lastGood;
+
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((s) => ({ ...s, [key]: value }));
+
+  // ----- Seret tajuk -----
+  const pageScale = () => {
+    const el = paperRef.current;
+    return el ? PAGE_W / el.getBoundingClientRect().width : 1;
+  };
+  const clampDelta = (dx: number, dy: number, r: number[] | undefined = view?.title.rect) => {
+    if (!r) return { x: dx, y: dy };
+    return {
+      x: Math.max(30 * MM - r[0], Math.min(PAGE_W - 7 * MM - r[2], dx)),
+      y: Math.max(15 * MM - r[1], Math.min(PAGE_H - 15 * MM - r[3], dy)),
+    };
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!view || e.button !== 0) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, rect: [...view.title.rect] };
+    deltaRef.current = { x: 0, y: 0 };
+    setForm((s) => ({ ...s, offset: view.title.offset }));
+    setDragDelta({ x: 0, y: 0 });
+    setStatus({ text: 'Lepaskan tajuk pada kedudukan yang sesuai.' });
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    const k = pageScale();
+    const delta = clampDelta((e.clientX - d.x) * k, (e.clientY - d.y) * k, d.rect);
+    deltaRef.current = delta;
+    setDragDelta(delta);
+  };
+  const finishDrag = (cancel = false) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    const delta = deltaRef.current;
+    if (!cancel) setForm((s) => ({ ...s, offset: { x: s.offset.x + delta.x, y: s.offset.y + delta.y } }));
+    setDragDelta(null);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!view) return;
+    const n = e.shiftKey ? 10 : 1;
+    const map: Record<string, [number, number]> = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] };
+    const m = map[e.key];
+    if (!m) return;
+    e.preventDefault();
+    const delta = clampDelta(m[0], m[1]);
+    setForm((s) => ({ ...s, offset: { x: view.title.offset.x + delta.x, y: view.title.offset.y + delta.y } }));
+  };
+
+  // ----- Tindakan -----
+  const downloadPdf = useCallback(async () => {
+    if (!valid) return;
+    setBusy(true);
+    setStatus({ text: 'Menjana PDF A4…' });
+    let host: HTMLDivElement | null = null;
+    try {
+      const d = configFromForm(form);
+      const [{ jsPDF }, { svg2pdf }, cityData, fontData] = await Promise.all([
+        import('jspdf'), import('svg2pdf.js'), toDataUrl(cityUrl), toDataUrl(ocrbUrl),
+      ]);
+      const r = renderSvg(d, cityData);
+      host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;';
+      host.innerHTML = r.svg;
+      document.body.appendChild(host);
+      const svgEl = host.querySelector('svg')!;
+      const doc = new jsPDF({ unit: 'pt', format: [PAGE_W, PAGE_H], orientation: 'portrait', compress: true });
+      doc.addFileToVFS('OCRB.ttf', fontData.split(',')[1]);
+      doc.addFont('OCRB.ttf', 'OCRB', 'normal');
+      doc.setFont('OCRB', 'normal');
+      await svg2pdf(svgEl, doc, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
+      doc.setProperties({
+        title: `${r.config.title} - Aras Pasang Surut`,
+        subject: 'A4; margin jilidan kiri 30 mm; jarak aras skematik',
+      });
+      doc.save(`${safeName(r.config.title)}_A4.pdf`);
+      setStatus({ text: 'PDF dimuat turun. Cetak pada Actual Size / 100% untuk mengekalkan margin jilidan.' });
+    } catch (e: any) {
+      console.error(e);
+      setStatus({ text: 'Ralat menjana PDF. Cuba butang Cetak dan pilih "Save as PDF".', error: true });
+    } finally {
+      host?.remove();
+      setBusy(false);
+    }
+  }, [form, valid]);
+
+  const saveJson = () => {
+    try {
+      const blob = new Blob([JSON.stringify(configFromForm(form), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'Tetapan_Infografik.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e: any) {
+      setStatus({ text: e.message, error: true });
+    }
+  };
+  const openJson = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const d = JSON.parse(await file.text());
+      if (!d.values || KEYS.some((k) => !Number.isFinite(Number(d.values[k])))) throw new Error('Fail tetapan tidak lengkap.');
+      if (d.extras && (!Array.isArray(d.extras) || d.extras.length > 6)) throw new Error('Aras tambahan melebihi had.');
+      setForm(formFromConfig(d));
+    } catch (e: any) {
+      setStatus({ text: e.message || 'Fail tetapan tidak sah.', error: true });
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
+  const resetAll = () => {
+    if (window.confirm('Kembalikan semua tajuk, fon dan nilai kepada tetapan asal?')) setForm(formFromConfig(DEFAULT));
+  };
+
+  const titleBox = view
+    ? (() => {
+        const r = view.title.rect;
+        const pad = 2;
+        return {
+          left: `${(100 * (r[0] - pad)) / PAGE_W}%`,
+          top: `${(100 * (r[1] - pad)) / PAGE_H}%`,
+          width: `${(100 * (r[2] - r[0] + 2 * pad)) / PAGE_W}%`,
+          height: `${(100 * (r[3] - r[1] + 2 * pad)) / PAGE_H}%`,
+        };
+      })()
+    : null;
+
+  const inputCls = 'w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-sm text-slate-800 focus:outline-2 focus:outline-cyan-300 focus:border-cyan-700';
+
+  return (
+    <div className="infografik-root min-h-screen bg-[#edf2f3] text-[#173b49]">
+      <header className="infografik-noprint bg-white border-b border-slate-200 px-4 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold flex items-center gap-2"><ImageIcon className="w-5 h-5 text-cyan-700" />Editor Infografik Aras Laut</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Tukar tajuk dan nilai. Grafik, warna dan margin jilidan kekal.</p>
+        </div>
+        <p className="text-xs text-slate-500">A4 potret · Margin kiri 30 mm · Kanan min. 7 mm</p>
+      </header>
+
+      <main className="infografik-noprint grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5 p-4 sm:p-5 max-w-[1550px] mx-auto">
+        {/* ---------------- Panel borang ---------------- */}
+        <section className="bg-white border border-slate-200 rounded-xl p-5 text-sm">
+          <h2 className="font-bold text-[15px] mb-3">1. Tajuk infografik</h2>
+          <label className="block text-xs text-slate-600 mt-3 mb-1">Tajuk utama</label>
+          <input className={inputCls} maxLength={90} value={form.title} onChange={(e) => update('title', e.target.value)} />
+          <label className="block text-xs text-slate-600 mt-3 mb-1">Subtajuk</label>
+          <input className={inputCls} maxLength={90} value={form.subtitle} onChange={(e) => update('subtitle', e.target.value)} />
+          <label className="block text-xs text-slate-600 mt-3 mb-1">Subtajuk Bahasa Inggeris</label>
+          <input className={inputCls} maxLength={90} value={form.english} onChange={(e) => update('english', e.target.value)} />
+
+          <h2 className="font-bold text-[15px] mt-6 mb-2">2. Nama aras dan ketinggian cerapan <small className="font-normal">(meter)</small></h2>
+          {KEYS.map((k, i) => (
+            <div key={k} className="grid grid-cols-[1fr_105px] gap-3 items-center py-1.5 border-b border-slate-100">
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] text-slate-500" htmlFor={`ifg-n-${k}`}>Nama aras {i + 1}</label>
+                <input
+                  id={`ifg-n-${k}`} className={`${inputCls} !text-xs`} maxLength={70} aria-label={`Nama aras ${LEVEL_LABELS[i]}`}
+                  value={form.names[k]} onChange={(e) => update('names', { ...form.names, [k]: e.target.value })}
+                />
+                {(k === 'ehw' || k === 'elw') && (
+                  <input
+                    className={`${inputCls} !text-xs`} maxLength={35} placeholder="MEI 2022" title="Bulan dan tahun; contoh MEI 2022"
+                    aria-label={`Bulan dan tahun ${LEVEL_LABELS[i]}`}
+                    value={k === 'ehw' ? form.ehw_date : form.elw_date}
+                    onChange={(e) => update(k === 'ehw' ? 'ehw_date' : 'elw_date', e.target.value)}
+                  />
+                )}
+              </div>
+              <input
+                type="number" step="0.001" className={`${inputCls} text-right tabular-nums`} aria-label={`${LEVEL_LABELS[i]} dalam meter`}
+                value={form.values[k]} onChange={(e) => update('values', { ...form.values, [k]: e.target.value })}
+              />
+            </div>
+          ))}
+
+          {form.extras.map((row, i) => (
+            <div key={i} className="mt-3 p-2.5 border border-slate-200 rounded-lg bg-slate-50">
+              <div className="grid grid-cols-[1fr_100px] gap-2">
+                <input
+                  className={`${inputCls} !text-xs`} placeholder="Nama aras baharu" maxLength={60} aria-label="Nama aras tambahan"
+                  value={row.label}
+                  onChange={(e) => update('extras', form.extras.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))}
+                />
+                <input
+                  type="number" step="0.001" placeholder="0.000 m" className={`${inputCls} text-right`} aria-label="Ketinggian aras tambahan dalam meter"
+                  value={row.value}
+                  onChange={(e) => update('extras', form.extras.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
+                />
+              </div>
+              <button
+                className="mt-2 text-xs text-rose-800 border border-slate-300 rounded px-2 py-1 bg-white hover:bg-rose-50 inline-flex items-center gap-1"
+                onClick={() => update('extras', form.extras.filter((_, j) => j !== i))}
+              >
+                <Trash2 className="w-3 h-3" /> Padam aras ini
+              </button>
+            </div>
+          ))}
+          <button
+            className="mt-3 text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"
+            disabled={form.extras.length >= 6}
+            onClick={() => update('extras', [...form.extras, { label: '', value: '' }])}
+          >
+            <Plus className="w-3.5 h-3.5" /> Tambah jenis aras
+          </button>
+          <div className="mt-4 p-3 bg-[#f0f6f7] rounded-lg text-xs text-slate-600 flex gap-2">
+            <Info className="w-4 h-4 shrink-0 text-cyan-700" />
+            <span>Nilai lebih tinggi dipaparkan di atas. Aras yang hampir diberi ruang minimum supaya label tidak bertindih. Jarak rajah tidak mengikut skala sebenar. Sehingga 6 aras tambahan boleh dimasukkan.</span>
+          </div>
+
+          <details className="mt-4">
+            <summary className="text-[13px] cursor-pointer font-semibold">Nota bawah</summary>
+            <textarea className={`${inputCls} mt-2`} rows={3} maxLength={160} value={form.note} onChange={(e) => update('note', e.target.value)} />
+          </details>
+          <details className="mt-4" open>
+            <summary className="text-[13px] cursor-pointer font-semibold">Saiz fon</summary>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
+              {(Object.keys(FONT_SPECS) as FontKey[]).map((k) => (
+                <div key={k}>
+                  <label className="block text-[11px] text-slate-500 mt-1 mb-0.5">{FONT_SPECS[k]}</label>
+                  <input
+                    type="number" step="0.1" min={FONT_LIMITS[k][0]} max={FONT_LIMITS[k][1]} className={inputCls}
+                    value={form.fonts[k]} onChange={(e) => update('fonts', { ...form.fonts, [k]: e.target.value })}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-2">Saiz fon dikekalkan. Ruang label di kanan dilaraskan supaya nama aras muat sebaris.</p>
+          </details>
+
+          <div role="status" aria-live="polite" className={`py-3 text-xs min-h-[40px] ${status.error ? 'text-rose-700 font-semibold' : 'text-slate-600'}`}>
+            {status.text}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={saveJson} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 inline-flex items-center gap-1"><FileJson className="w-3.5 h-3.5" />Simpan tetapan</button>
+            <button onClick={() => fileRef.current?.click()} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 inline-flex items-center gap-1"><FolderOpen className="w-3.5 h-3.5" />Buka tetapan</button>
+            <button onClick={resetAll} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 inline-flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5" />Tetapan asal</button>
+          </div>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => openJson(e.target.files?.[0])} />
+          <p className="text-[11px] text-slate-500 mt-3">Tetapan disimpan dalam pelayar ini. Gunakan “Simpan tetapan” untuk menyimpan salinan fail JSON.</p>
+        </section>
+
+        {/* ---------------- Pratonton ---------------- */}
+        <section className="lg:sticky lg:top-4 self-start">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-sm">
+            <strong>Pratonton interaktif</strong>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setForm((s) => ({ ...s, offset: { x: 0, y: 0 } }))}
+                className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 inline-flex items-center gap-1"
+              >
+                <Undo2 className="w-3.5 h-3.5" />Pulihkan kedudukan tajuk
+              </button>
+              <button
+                onClick={() => window.print()} disabled={!valid}
+                className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"
+              >
+                <Printer className="w-3.5 h-3.5" />Cetak
+              </button>
+              <button
+                onClick={downloadPdf} disabled={!valid || busy}
+                className="text-xs rounded-md px-3 py-2 bg-[#215d73] text-white hover:bg-[#1a4b5d] disabled:opacity-40 inline-flex items-center gap-1"
+              >
+                <Download className="w-3.5 h-3.5" />{busy ? 'Menjana…' : 'Muat turun PDF'}
+              </button>
+            </div>
+          </div>
+          <p className="text-xs text-slate-600 mb-2 flex items-center gap-1">
+            <Move className="w-3.5 h-3.5" /> Seret kumpulan tajuk pada halaman untuk mengalihkannya. Kekunci anak panah juga boleh digunakan (Shift = lebih jauh).
+          </p>
+          <div className="lg:h-[calc(100vh-190px)] min-h-[600px] overflow-auto border border-slate-300 rounded-lg bg-[#e5ebed] p-2.5">
+            {view && (
+              <div ref={paperRef} className={`relative w-full shadow-md ${valid ? '' : 'opacity-50'}`} style={{ lineHeight: 0 }}>
+                <div className="w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:block" dangerouslySetInnerHTML={{ __html: view.svg }} />
+                {titleBox && (
+                  <button
+                    type="button"
+                    aria-label="Seret kumpulan tajuk; kekunci anak panah juga boleh digunakan"
+                    title="Seret untuk mengubah kedudukan tajuk"
+                    className={`absolute z-10 p-0 bg-transparent border-0 touch-none select-none outline-offset-2 hover:outline-2 hover:outline-dashed hover:outline-[#277b9b] focus-visible:outline-2 focus-visible:outline-dashed focus-visible:outline-[#277b9b] ${dragDelta ? 'cursor-grabbing outline-2 outline-dashed outline-[#277b9b]' : 'cursor-grab'}`}
+                    style={titleBox}
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={() => finishDrag(false)}
+                    onPointerCancel={() => finishDrag(true)}
+                    onKeyDown={onKeyDown}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 mt-2">Cetak pada Actual Size / 100% untuk mengekalkan margin jilidan. Kedudukan tajuk turut disimpan dalam tetapan.</p>
+        </section>
+      </main>
+
+      {/* Salinan untuk cetakan sahaja */}
+      {view && <div className="infografik-print-page" aria-hidden="true" dangerouslySetInnerHTML={{ __html: view.svg }} />}
+    </div>
+  );
+}

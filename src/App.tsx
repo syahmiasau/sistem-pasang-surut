@@ -5,6 +5,7 @@
  *  - Buku Rekod Pasang Surut (Jadual Ketinggian Sejam & Aras Laut Min Harian/Bulanan)
  *  - Analisis / Pembukuan Aras Laut (Tertinggi, Terendah, Min Bulanan/Tahunan, Graf Variasi)
  *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
+ *  - Editor Infografik Aras Pasang Surut (rajah A4 dengan tajuk boleh diseret)
  *
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang
  * apabila pengguna bertukar tab.
@@ -14,13 +15,14 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { BookOpen, BarChart3, GitCompareArrows, LineChart, Waves } from 'lucide-react';
+import { BookOpen, BarChart3, GitCompareArrows, Image as ImageIcon, LineChart, Waves } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
 import AnalisisApp from './modules/analisis/App.tsx';
 import PerbandinganApp from './modules/perbandingan/App.tsx';
+import InfografikApp from './modules/infografik/App.tsx';
 
-type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan' | 'infografik';
 
 interface ModuleDef {
   key: ModuleKey;
@@ -53,6 +55,12 @@ const MODULES: ModuleDef[] = [
     label: 'Cerapan vs Ramalan',
     subtitle: 'Kawalan mutu, pembetulan graf & penerbitan JUPEM',
     icon: GitCompareArrows,
+  },
+  {
+    key: 'infografik',
+    label: 'Infografik Aras',
+    subtitle: 'Editor rajah aras pasang surut A4 (tajuk boleh diseret)',
+    icon: ImageIcon,
   },
 ];
 
@@ -148,6 +156,9 @@ export default function App() {
       </div>
       <div className="module-perbandingan flex-1 flex flex-col" hidden={activeModule !== 'perbandingan'}>
         <PerbandinganApp isActive={activeModule === 'perbandingan'} />
+      </div>
+      <div className="module-infografik flex-1 flex flex-col" hidden={activeModule !== 'infografik'}>
+        <InfografikApp />
       </div>
     </div>
   );
