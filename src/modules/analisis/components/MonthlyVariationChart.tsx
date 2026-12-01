@@ -111,7 +111,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
     <div className="w-full flex flex-col items-center select-none">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto max-w-[760px] font-sans"
+        className="w-full h-auto max-w-[760px] font-calibri"
         style={{ overflow: 'visible' }}
       >
         {/* Unit label 'm' above top of Y-axis */}

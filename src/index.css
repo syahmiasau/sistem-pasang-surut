@@ -1,6 +1,40 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Calibri untuk dokumen laporan: guna Calibri komputer jika ada,
+   jika tidak Carlito (klon Calibri berlesen OFL, metrik sama). */
+@font-face {
+  font-family: 'ReportCalibri';
+  src: local('Calibri'), local('Calibri Regular'), url('./assets/fonts/Carlito-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ReportCalibri';
+  src: local('Calibri Bold'), local('Calibri-Bold'), url('./assets/fonts/Carlito-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ReportCalibri';
+  src: local('Calibri Italic'), local('Calibri-Italic'), url('./assets/fonts/Carlito-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ReportCalibri';
+  src: local('Calibri Bold Italic'), local('Calibri-BoldItalic'), url('./assets/fonts/Carlito-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -8,6 +42,10 @@
 }
 
 @layer utilities {
+  .font-calibri {
+    font-family: 'ReportCalibri', Calibri, Carlito, 'Segoe UI', sans-serif;
+  }
+
   .font-mono-tide {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-variant-numeric: tabular-nums;

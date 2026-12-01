@@ -33,7 +33,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
     <div
       ref={documentRef}
       id="tide-publication-document"
-      className="mx-auto w-full max-w-[900px] shadow-xl relative overflow-hidden font-sans print:shadow-none print:border-none print:w-full print:max-w-none print:m-0"
+      className="mx-auto w-full max-w-[900px] shadow-xl relative overflow-hidden font-calibri print:shadow-none print:border-none print:w-full print:max-w-none print:m-0"
       style={{
         minHeight: '1240px',
         backgroundColor: '#ffffff',
@@ -48,7 +48,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         {/* Main Station Header */}
         <div className="text-center">
           <h1
-            className="text-2xl sm:text-[28px] font-extrabold tracking-wide uppercase"
+            className="text-2xl sm:text-[30px] font-bold tracking-wide uppercase"
             style={{ color: '#000000' }}
           >
             {stationDisplayName}
@@ -66,7 +66,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN
             </h2>
             <p
-              className="text-[12px] sm:text-[13px] italic font-normal leading-tight mt-0.5"
+              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
               style={{ color: '#334155' }}
             >
               Monthly Highest And Lowest Sea Level
@@ -83,7 +83,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             </div>
             <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
               <div className="font-bold uppercase tracking-wide">(UNIT DALAM METER)</div>
-              <div className="italic font-normal">(UNIT IN METRES)</div>
+              <div className="italic font-normal uppercase">(UNIT IN METRES)</div>
             </div>
           </div>
 
@@ -210,7 +210,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               ARAS LAUT MIN BULANAN DAN TAHUNAN
             </h2>
             <p
-              className="text-[12px] sm:text-[13px] italic font-normal leading-tight mt-0.5"
+              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
               style={{ color: '#334155' }}
             >
               Monthly And Annual Mean Sea Levels
@@ -227,7 +227,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             </div>
             <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
               <div className="font-bold uppercase tracking-wide">(UNIT DALAM METER)</div>
-              <div className="italic font-normal">(UNIT IN METRES)</div>
+              <div className="italic font-normal uppercase">(UNIT IN METRES)</div>
             </div>
           </div>
 
@@ -332,7 +332,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN
             </h2>
             <p
-              className="text-[12px] sm:text-[13px] italic font-normal leading-tight mt-0.5"
+              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
               style={{ color: '#334155' }}
             >
               Monthly Mean Sea Level Variations
