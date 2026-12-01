@@ -51,12 +51,22 @@ export async function exportDocumentToPdf(
     throw new Error(`Element with id ${elementId} not found.`);
   }
 
+  // Sentiasa tangkap pada lebar reka bentuk 900 px (= 210 mm) supaya margin jilidan
+  // dan nisbah A4 tepat walaupun tetingkap pelayar sempit.
+  const prevWidth = element.style.width;
+  const prevMaxWidth = element.style.maxWidth;
+  element.style.width = '900px';
+  element.style.maxWidth = 'none';
+
+  let canvas: HTMLCanvasElement;
+  try {
   // Capture with onclone to sanitize any CSS color functions
-  const canvas = await html2canvas(element, {
+  canvas = await html2canvas(element, {
     scale: 2.5,
     useCORS: true,
     logging: false,
     backgroundColor: '#ffffff',
+    windowWidth: Math.max(window.innerWidth, 1280),
     onclone: (clonedDoc) => {
       clonedDoc.documentElement.style.backgroundColor = '#ffffff';
       clonedDoc.documentElement.style.color = '#000000';
@@ -103,6 +113,11 @@ export async function exportDocumentToPdf(
     }
   });
 
+  } finally {
+    element.style.width = prevWidth;
+    element.style.maxWidth = prevMaxWidth;
+  }
+
   const imgData = canvas.toDataURL('image/png');
 
   // Standard A4 dimensions in mm: 210 x 297
@@ -118,11 +133,18 @@ export async function exportDocumentToPdf(
   const imgHeight = canvas.height;
   const ratio = imgHeight / imgWidth;
 
-  const renderWidth = pdfWidth;
-  const renderHeight = renderWidth * ratio;
+  const pdfHeight = pdf.internal.pageSize.getHeight(); // 297 mm
+  let renderWidth = pdfWidth;
+  let renderHeight = renderWidth * ratio;
+  if (renderHeight > pdfHeight) {
+    // Jaga-jaga: kecilkan supaya muat satu halaman, kekal rapat ke kanan
+    // supaya ruang jilidan kiri tidak berkurang.
+    renderHeight = pdfHeight;
+    renderWidth = renderHeight / ratio;
+  }
 
   // Align top (document already has official A4 top/side margins)
-  pdf.addImage(imgData, 'PNG', 0, 0, renderWidth, renderHeight, undefined, 'FAST');
+  pdf.addImage(imgData, 'PNG', pdfWidth - renderWidth, 0, renderWidth, renderHeight, undefined, 'FAST');
   pdf.save(filename);
 }
 
