@@ -140,21 +140,21 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
 
           {/* Crisp Black Boxed Grid Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-center border-collapse border-2 border-black text-[9.5px] sm:text-[10px] leading-tight select-text font-sans tabular-nums">
+            <table className="w-full text-center border-collapse border-2 border-black text-[8px] sm:text-[8.5px] leading-none select-text font-sans tabular-nums">
               <thead>
                 <tr className="bg-white font-bold text-black border-b-2 border-black">
-                  <th className="py-1.5 px-1 text-center border border-black w-8 font-bold">
+                  <th className="py-1 px-0 text-center border border-black w-8 font-bold">
                     DAY
                   </th>
                   {Array.from({ length: 24 }, (_, i) => (
                     <th
                       key={i}
-                      className="py-1.5 px-0.5 font-bold border border-black min-w-[22px]"
+                      className="py-1 px-0 font-bold border border-black min-w-[18px]"
                     >
                       {i}
                     </th>
                   ))}
-                  <th className="py-1.5 px-1 text-center font-bold border border-black w-12">
+                  <th className="py-1 px-0 text-center font-bold border border-black w-12">
                     MEAN
                   </th>
                 </tr>
@@ -166,7 +166,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                   return (
                     <tr key={dayRec.day} className="bg-white hover:bg-slate-50/70">
                       {/* Bold DAY Cell */}
-                      <td className="py-1 px-0.5 text-center font-bold text-black border border-black">
+                      <td className="py-[3px] px-0 text-center font-bold text-black border border-black">
                         {dayRec.day}
                       </td>
 
@@ -180,7 +180,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                           return (
                             <td
                               key={hIdx}
-                              className="py-1 px-0.5 text-slate-300 border border-black font-normal"
+                              className="py-[3px] px-0 text-slate-300 border border-black font-normal"
                             >
                               0
                             </td>
@@ -191,7 +191,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                           return (
                             <td
                               key={hIdx}
-                              className="py-1 px-0.5 text-slate-300 border border-black font-normal"
+                              className="py-[3px] px-0 text-slate-300 border border-black font-normal"
                             >
                               0
                             </td>
@@ -201,7 +201,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                         return (
                           <td
                             key={hIdx}
-                            className={`py-1 px-0.5 border border-black text-black ${
+                            className={`py-[3px] px-0 border border-black text-black ${
                               isExtrema ? 'tide-extrema font-bold' : 'font-normal'
                             }`}
                             title={
@@ -218,7 +218,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                       })}
 
                       {/* Bold Daily Mean Cell */}
-                      <td className="py-1 px-1 text-center font-bold text-black border border-black">
+                      <td className="py-[3px] px-0.5 text-center font-bold text-black border border-black">
                         {dayRec.mean !== null ? dayRec.mean.toFixed(1) : ''}
                       </td>
                     </tr>

@@ -105,18 +105,18 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                 </div>
 
                 {/* Crisp Boxed Table of 24 Hours in Portrait */}
-                <table className="w-full text-center border-collapse border-2 border-black text-[9px] leading-tight font-sans tabular-nums">
+                <table className="w-full text-center border-collapse border-2 border-black text-[8px] leading-none font-sans tabular-nums">
                   <thead>
                     <tr className="bg-white font-bold text-black border-b-2 border-black">
-                      <th className="py-1 px-0.5 text-center border border-black w-7 font-bold">
+                      <th className="py-1 px-0 text-center border border-black w-7 font-bold">
                         DAY
                       </th>
                       {Array.from({ length: 24 }, (_, i) => (
-                        <th key={i} className="py-1 px-0.5 font-bold border border-black">
+                        <th key={i} className="py-1 px-0 font-bold border border-black">
                           {i}
                         </th>
                       ))}
-                      <th className="py-1 px-0.5 text-center font-bold border border-black w-11">
+                      <th className="py-1 px-0 text-center font-bold border border-black w-11">
                         MEAN
                       </th>
                     </tr>
@@ -124,7 +124,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                   <tbody>
                     {monthRecord?.days.map((dayRec) => (
                       <tr key={dayRec.day} className="bg-white">
-                        <td className="py-0.5 px-0.5 text-center font-bold text-black border border-black">
+                        <td className="py-[3px] px-0 text-center font-bold text-black border border-black">
                           {dayRec.day}
                         </td>
 
@@ -135,7 +135,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                             return (
                               <td
                                 key={hIdx}
-                                className="py-0.5 px-0.5 text-slate-300 border border-black font-normal"
+                                className="py-[3px] px-0 text-slate-300 border border-black font-normal"
                               >
                                 0
                               </td>
@@ -145,7 +145,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                           return (
                             <td
                               key={hIdx}
-                              className={`py-0.5 px-0.5 border border-black text-black ${
+                              className={`py-[3px] px-0 border border-black text-black ${
                                 isExtrema ? 'tide-extrema font-bold' : 'font-normal'
                               }`}
                             >
@@ -154,7 +154,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                           );
                         })}
 
-                        <td className="py-0.5 px-0.5 text-center font-bold text-black border border-black">
+                        <td className="py-[3px] px-0 text-center font-bold text-black border border-black">
                           {dayRec.mean !== null ? dayRec.mean.toFixed(1) : ''}
                         </td>
                       </tr>
