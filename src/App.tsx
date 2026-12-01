@@ -17,13 +17,14 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight, BookOpen, BarChart3, GitCompareArrows, Home, Image as ImageIcon, LineChart, Waves,
+  ArrowRight, BookOpen, BarChart3, GitCompareArrows, Home, Image as ImageIcon, LineChart,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
 import AnalisisApp from './modules/analisis/App.tsx';
 import PerbandinganApp from './modules/perbandingan/App.tsx';
 import InfografikApp from './modules/infografik/App.tsx';
+import logoUrl from './assets/logo.png';
 
 type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan' | 'infografik';
 type PageKey = 'home' | ModuleKey;
@@ -92,9 +93,7 @@ function HomePage() {
     <div className="flex-1 bg-gradient-to-b from-slate-100 to-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-950 text-cyan-300 mb-4 shadow">
-            <Waves className="w-7 h-7" />
-          </div>
+          <img src={logoUrl} alt="Logo MY Pasang Surut JUPEM" className="w-28 h-28 mx-auto mb-4 drop-shadow-md" />
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">MY PASANG SURUT JUPEM</h1>
           <div className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-[0.2em] mt-1">Syahmi Tides Data Pro</div>
           <p className="text-slate-600 mt-2 text-sm sm:text-base max-w-2xl mx-auto">
@@ -178,9 +177,7 @@ export default function App() {
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
           <a href="#home" className="flex items-center gap-2 shrink-0" title="Halaman Utama">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center">
-              <Waves className="w-4 h-4 text-cyan-300" />
-            </div>
+            <img src={logoUrl} alt="Logo MY Pasang Surut JUPEM" className="w-10 h-10 shrink-0" />
             <div className="leading-tight">
               <div className="text-sm font-bold tracking-wide">MY PASANG SURUT JUPEM</div>
               <div className="text-[10px] text-slate-400 uppercase tracking-wider">Syahmi Tides Data Pro</div>
