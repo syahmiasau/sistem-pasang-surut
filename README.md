@@ -4,14 +4,14 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 
 | Modul | Fungsi |
 |---|---|
-| **Graf Pasang Surut (T-Curve)** | Penjana graf pasang surut bulanan, fasa bulan, laporan tahunan, ringkasan aras laut min (MSL), direktori stesen |
-| **Buku Rekod Pasang Surut** | Jadual ketinggian sejam (Table of Hourly Heights), aras laut min harian & bulanan, hidrograf, pratonton buku & PDF, pengurusan berbilang stesen |
+| **T CURVE** | Penjana graf pasang surut bulanan, fasa bulan, laporan tahunan, ringkasan aras laut min (MSL), direktori stesen |
+| **M TABLE** | Jadual ketinggian sejam (Table of Hourly Heights), aras laut min harian & bulanan, hidrograf, pratonton buku & PDF, pengurusan berbilang stesen |
 | **Analisis Aras Laut** | Pembukuan aras laut: tertinggi, terendah, min bulanan & tahunan, graf variasi bulanan, penyunting data, eksport PDF/CSV |
 | **Infografik Aras** | Editor rajah aras pasang surut A4 (BM, EHW, MHWS … Zero of Tide Gauge): tukar nilai/nama/fon, tambah aras, seret tajuk, eksport PDF (fon Calibri), simpan/buka tetapan JSON |
 | **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
 
-Tukar modul melalui bar di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
-Pautan terus ke modul: `.../#tcurve`, `.../#rekod`, `.../#analisis`, `.../#perbandingan` atau `.../#infografik`.
+Halaman **Home** memaparkan semua modul; tukar halaman melalui bar navigasi di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
+Pautan terus: `.../#home`, `.../#tcurve`, `.../#rekod`, `.../#analisis`, `.../#perbandingan` atau `.../#infografik`.
 
 ## Jalankan di komputer
 
@@ -73,8 +73,8 @@ src/
   App.tsx                 # rangka utama + pemilih modul
   index.css               # gaya bersama + tetapan cetakan setiap modul
   modules/
-    tcurve/               # Graf Pasang Surut (T-Curve)
-    rekod/                # Buku Rekod Pasang Surut
+    tcurve/               # T CURVE
+    rekod/                # M TABLE
     analisis/             # Analisis Aras Laut
     perbandingan/         # Cerapan vs Ramalan
     infografik/           # Editor Infografik Aras (port pelayar daripada versi Python)
