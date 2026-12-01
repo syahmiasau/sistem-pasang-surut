@@ -1,5 +1,5 @@
 /**
- * Sistem Pasang Surut Bersepadu (JUPEM)
+ * MY PASANG SURUT JUPEM — Syahmi Tides Data Pro
  * Halaman Utama + modul:
  *  - T CURVE — penjana graf bulanan, fasa bulan, laporan tahunan, ringkasan MSL
  *  - M TABLE — Jadual Ketinggian Sejam & Aras Laut Min Harian/Bulanan
@@ -95,7 +95,8 @@ function HomePage() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-950 text-cyan-300 mb-4 shadow">
             <Waves className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Sistem Pasang Surut Bersepadu</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">MY PASANG SURUT JUPEM</h1>
+          <div className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-[0.2em] mt-1">Syahmi Tides Data Pro</div>
           <p className="text-slate-600 mt-2 text-sm sm:text-base max-w-2xl mx-auto">
             Alat pemprosesan dan penerbitan data pasang surut format SHD (JUPEM). Pilih modul untuk bermula.
           </p>
@@ -157,7 +158,7 @@ export default function App() {
 
   useEffect(() => {
     const m = MODULES.find((x) => x.key === page);
-    document.title = m ? `${m.label} — Sistem Pasang Surut Bersepadu` : 'Sistem Pasang Surut Bersepadu - JUPEM';
+    document.title = m ? `${m.label} — MY PASANG SURUT JUPEM` : 'MY PASANG SURUT JUPEM — Syahmi Tides Data Pro';
     window.scrollTo({ top: 0 });
   }, [page]);
 
@@ -181,8 +182,8 @@ export default function App() {
               <Waves className="w-4 h-4 text-cyan-300" />
             </div>
             <div className="leading-tight">
-              <div className="text-sm font-bold tracking-wide">Sistem Pasang Surut Bersepadu</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider">JUPEM • Format SHD</div>
+              <div className="text-sm font-bold tracking-wide">MY PASANG SURUT JUPEM</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-wider">Syahmi Tides Data Pro</div>
             </div>
           </a>
 
