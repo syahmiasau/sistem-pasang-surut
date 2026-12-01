@@ -215,7 +215,7 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
           return (
             <div
               key={`page-${pageNo}`}
-              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] px-8 py-10 sm:px-12 sm:py-12 print:p-4 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-between"
+              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] px-8 py-10 sm:px-12 sm:py-12 print:p-4 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-start"
               style={{ minHeight: '1080px' }}
             >
               <div>
@@ -239,49 +239,42 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
                 </div>
               </div>
 
-              {/* Clean Single-Line PETUNJUK / Legend at BOTTOM matching Page 1 reference */}
-              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 mt-6 pt-2 text-[10px] font-sans text-[#1e293b]">
-                <div className="flex items-center gap-3.5">
-                  <span className="font-bold uppercase tracking-wide text-[#334155]">PETUNJUK:</span>
-                  <div className="flex items-center gap-1.5">
+              {/* PETUNJUK / Legend — terus di bawah graf terakhir, satu baris kemas */}
+              <div className="mt-4 pt-2.5 border-t border-[#e2e8f0] flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[10px] leading-none font-sans text-[#1e293b] print:break-inside-avoid">
+                <div className="flex items-center gap-4 whitespace-nowrap">
+                  <span className="font-bold uppercase tracking-wider text-[#334155]">Petunjuk:</span>
+                  <span className="flex items-center gap-1.5">
                     <span
-                      className="w-5 h-[1.5px] inline-block"
+                      className="w-6 h-[1.5px] inline-block"
                       style={{ backgroundColor: config.lineColor || '#dc2626' }}
                     ></span>
                     <span>Observation Data Tide</span>
-                  </div>
+                  </span>
                   {config.showMslLine !== false && (
-                    <div className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-1.5">
                       <span
-                        className="w-5 h-0 inline-block border-t-[1.5px] border-dashed"
+                        className="w-6 h-0 inline-block border-t-[1.5px] border-dashed"
                         style={{ borderColor: config.mslLineColor || '#0284c7' }}
                       ></span>
-                      <span style={{ color: config.mslLineColor || '#0284c7' }}>
-                        MSL
-                      </span>
-                    </div>
+                      <span style={{ color: config.mslLineColor || '#0284c7' }}>MSL</span>
+                    </span>
                   )}
                 </div>
 
                 {config.showMoonPhases && (
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold tracking-wide text-[#334155]">Moon Phase:</span>
-                    <div className="flex items-center gap-1">
-                      <MoonPhaseElement phase="new" size={9} style="hydrographic" />
-                      <span>New Moon</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MoonPhaseElement phase="first_quarter" size={9} style="hydrographic" />
-                      <span>Phase 2</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MoonPhaseElement phase="full" size={9} style="hydrographic" />
-                      <span>Full Moon</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MoonPhaseElement phase="last_quarter" size={9} style="hydrographic" />
-                      <span>Phase 4</span>
-                    </div>
+                  <div className="flex items-center gap-4 whitespace-nowrap sm:pl-6 sm:border-l sm:border-[#cbd5e1]">
+                    <span className="font-bold uppercase tracking-wider text-[#334155]">Moon Phase:</span>
+                    {([
+                      ['new', 'New Moon'],
+                      ['first_quarter', 'Phase 2'],
+                      ['full', 'Full Moon'],
+                      ['last_quarter', 'Phase 4'],
+                    ] as const).map(([phase, label]) => (
+                      <span key={phase} className="flex items-center gap-1.5">
+                        <MoonPhaseElement phase={phase} size={9} style="hydrographic" />
+                        <span>{label}</span>
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
