@@ -73,6 +73,16 @@ function readInitialModule(): ModuleKey {
 export default function App() {
   const [activeModule, setActiveModule] = useState<ModuleKey>(readInitialModule);
 
+  // Ikut perubahan #modul pada alamat (cth. pautan dari Blogger atau butang Back)
+  useEffect(() => {
+    const onHashChange = () => {
+      const key = window.location.hash.replace('#', '') as ModuleKey;
+      if (MODULES.some((m) => m.key === key)) setActiveModule(key);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, activeModule);
