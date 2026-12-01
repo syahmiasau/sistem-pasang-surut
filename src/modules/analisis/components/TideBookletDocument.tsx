@@ -44,25 +44,21 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
       }}
     >
       {/* Document Content with clean A4 publication margins */}
-      <div className="px-8 sm:px-14 pt-14 pb-16 relative z-10 flex flex-col space-y-11">
+      <div className="px-8 sm:px-14 pt-14 pb-16 relative z-10 flex flex-col space-y-16">
         {/* Main Station Header */}
         <div className="text-center">
           <h1
-            className="text-2xl sm:text-[28px] font-extrabold tracking-wide uppercase mb-3"
-            style={{ color: '#1b3b66' }}
+            className="text-2xl sm:text-[28px] font-extrabold tracking-wide uppercase"
+            style={{ color: '#000000' }}
           >
             {stationDisplayName}
           </h1>
-          <div
-            className="w-full h-[3px] mx-auto"
-            style={{ backgroundColor: '#6789ad' }}
-          />
         </div>
 
         {/* SECTION 1: ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN */}
-        <section className="space-y-3">
+        <section className="space-y-4">
           {/* Unboxed Section Title */}
-          <div className="w-full text-center">
+          <div className="w-full text-center pb-2">
             <h2
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
@@ -204,9 +200,9 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         </section>
 
         {/* SECTION 2: ARAS LAUT MIN BULANAN DAN TAHUNAN */}
-        <section className="space-y-3 pt-2">
+        <section className="space-y-4">
           {/* Unboxed Section Title */}
-          <div className="w-full text-center">
+          <div className="w-full text-center pb-2">
             <h2
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
@@ -326,9 +322,9 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         </section>
 
         {/* SECTION 3: PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN */}
-        <section className="space-y-2 pt-3">
+        <section className="space-y-4">
           {/* Unboxed Section Title */}
-          <div className="w-full text-center">
+          <div className="w-full text-center pb-2">
             <h2
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
@@ -345,14 +341,14 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
 
           {/* Subheader Year Centered */}
           <div
-            className="text-center font-bold text-[12px] sm:text-[13px] tracking-wide pb-2"
+            className="text-center font-bold text-[12px] sm:text-[13px] tracking-wide"
             style={{ color: '#1a2b44' }}
           >
             TAHUN / YEAR : <span className="tabular-nums">{yearData.year}</span>
           </div>
 
           {/* Vector SVG Line Chart */}
-          <div className="px-2 pt-1">
+          <div className="px-2 pt-3">
             <MonthlyVariationChart
               stationName={tableStationUpper}
               monthlySummaries={months}
