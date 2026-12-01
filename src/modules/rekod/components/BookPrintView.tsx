@@ -164,14 +164,14 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
 
                 {/* Centered MMSL Summary Box & Monospace Footnotes */}
                 <div className="mt-4 space-y-3">
-                  <div className="py-2.5 px-4 bg-slate-50 border border-slate-300 text-center font-bold text-xs sm:text-sm text-black">
+                  <div className="py-1.5 px-3 bg-slate-50 border border-slate-300 text-center font-bold text-[10px] sm:text-[11px] text-black">
                     Monthly Mean Sea Level ={' '}
                     {monthRecord?.mmsl !== null
                       ? `${monthRecord.mmsl.toFixed(2)} ${settings.unit}`
                       : '---'}
                   </div>
 
-                  <div className="font-mono-tide text-[10px] text-slate-600 space-y-0.5 leading-relaxed pt-1">
+                  <div className="font-mono-tide text-[8.5px] text-slate-600 space-y-0.5 leading-relaxed pt-1">
                     <div>NOTE: All values are in centimeters above Zero of Tide Gauge</div>
                     <div>Underlined values denote High water or Low water</div>
                   </div>
