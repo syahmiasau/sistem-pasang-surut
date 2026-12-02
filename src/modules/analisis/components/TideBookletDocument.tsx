@@ -48,14 +48,16 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         className="pt-14 pb-16 relative z-10 flex flex-col space-y-16"
         style={{ paddingLeft: `${(30 / 210) * 100}%`, paddingRight: `${(12 / 210) * 100}%` }} /* margin jilidan buku: kiri 30 mm, kanan 12 mm */
       >
-        {/* Main Station Header */}
-        <div className="text-center">
+        {/* Main Station Header — gaya "HARMONIC ANALYSIS": tajuk + garis tebal & nipis */}
+        <div>
           <h1
-            className="text-2xl sm:text-[30px] font-bold tracking-wide uppercase"
+            className="text-2xl sm:text-[30px] font-bold tracking-wide uppercase leading-tight"
             style={{ color: '#000000' }}
           >
             {stationDisplayName}
           </h1>
+          <div className="mt-3" style={{ height: '3px', backgroundColor: '#000000' }} />
+          <div className="mt-[4px]" style={{ height: '1px', backgroundColor: '#000000' }} />
         </div>
 
         {/* SECTION 1: ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN */}
@@ -66,14 +68,8 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
             >
-              ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN
+              MONTHLY HIGHEST AND LOWEST SEA LEVEL
             </h2>
-            <p
-              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
-              style={{ color: '#334155' }}
-            >
-              Monthly Highest And Lowest Sea Level
-            </p>
           </div>
 
           {/* Subheader Metadata */}
@@ -82,11 +78,10 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             style={{ color: '#000000' }}
           >
             <div className="font-bold uppercase">
-              TAHUN/YEAR: <span className="tabular-nums">{yearData.year}</span>
+              YEAR: <span className="tabular-nums">{yearData.year}</span>
             </div>
             <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
-              <div className="font-bold uppercase tracking-wide">(UNIT DALAM METER)</div>
-              <div className="italic font-normal uppercase">(UNIT IN METRES)</div>
+              <div className="font-bold uppercase tracking-wide">(UNIT IN CENTIMETRES)</div>
             </div>
           </div>
 
@@ -114,7 +109,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                     colSpan={2}
                     style={{ borderRight: '1px solid #000000' }}
                   >
-                    STESEN/STATION
+                    STATION
                   </th>
                   {months.map((m, idx) => (
                     <th
@@ -126,7 +121,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                           : undefined
                       }
                     >
-                      {m.monthNameMs}
+                      {m.monthNameEn}
                     </th>
                   ))}
                 </tr>
@@ -154,7 +149,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                       borderRight: '1px solid #000000'
                     }}
                   >
-                    Tertinggi
+                    Highest
                   </td>
                   {months.map((m, idx) => (
                     <td
@@ -166,7 +161,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                           : undefined
                       }
                     >
-                      {m.highestM !== null ? m.highestM.toFixed(2) : '-'}
+                      {m.highestM !== null ? (m.highestM * 100).toFixed(0) : '-'}
                     </td>
                   ))}
                 </tr>
@@ -181,7 +176,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                       borderRight: '1px solid #000000'
                     }}
                   >
-                    Terendah
+                    Lowest
                   </td>
                   {months.map((m, idx) => (
                     <td
@@ -193,7 +188,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                           : undefined
                       }
                     >
-                      {m.lowestM !== null ? m.lowestM.toFixed(2) : '-'}
+                      {m.lowestM !== null ? (m.lowestM * 100).toFixed(0) : '-'}
                     </td>
                   ))}
                 </tr>
@@ -210,14 +205,8 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
             >
-              ARAS LAUT MIN BULANAN DAN TAHUNAN
+              MONTHLY AND ANNUAL MEAN SEA LEVELS
             </h2>
-            <p
-              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
-              style={{ color: '#334155' }}
-            >
-              Monthly And Annual Mean Sea Levels
-            </p>
           </div>
 
           {/* Subheader Metadata */}
@@ -226,11 +215,10 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             style={{ color: '#000000' }}
           >
             <div className="font-bold uppercase">
-              TAHUN/YEAR: <span className="tabular-nums">{yearData.year}</span>
+              YEAR: <span className="tabular-nums">{yearData.year}</span>
             </div>
             <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
-              <div className="font-bold uppercase tracking-wide">(UNIT DALAM METER)</div>
-              <div className="italic font-normal uppercase">(UNIT IN METRES)</div>
+              <div className="font-bold uppercase tracking-wide">(UNIT IN CENTIMETRES)</div>
             </div>
           </div>
 
@@ -257,7 +245,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                     className="py-2 px-2 w-[128px] sm:w-[138px] uppercase text-[11px] sm:text-[11.5px]"
                     style={{ borderRight: '1px solid #000000' }}
                   >
-                    STESEN/STATION
+                    STATION
                   </th>
                   {months.map((m) => (
                     <th
@@ -265,7 +253,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                       className="py-2 px-0.5 font-bold uppercase text-[11px] sm:text-[11.5px]"
                       style={{ borderRight: '1px solid #000000' }}
                     >
-                      {m.monthNameMs}
+                      {m.monthNameEn}
                     </th>
                   ))}
                   <th
@@ -275,7 +263,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                       color: '#000000'
                     }}
                   >
-                    MIN
+                    MEAN
                   </th>
                 </tr>
               </thead>
@@ -299,16 +287,16 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                     >
                       {m.meanM !== null ? (
                         m.isIncomplete ? (
-                          `(${m.meanM.toFixed(3)})`
+                          `(${(m.meanM * 100).toFixed(1)})`
                         ) : (
-                          m.meanM.toFixed(3)
+                          (m.meanM * 100).toFixed(1)
                         )
                       ) : (
                         '-'
                       )}
                     </td>
                   ))}
-                  {/* MIN column (Annual Mean) */}
+                  {/* MEAN column (Annual Mean) */}
                   <td
                     className="py-2.5 px-0.5 tabular-nums font-normal text-[11px] sm:text-[11.5px]"
                     style={{
@@ -316,7 +304,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                       color: '#000000'
                     }}
                   >
-                    {yearData.annualMeanM !== null ? yearData.annualMeanM.toFixed(3) : '-'}
+                    {yearData.annualMeanM !== null ? (yearData.annualMeanM * 100).toFixed(1) : '-'}
                   </td>
                 </tr>
               </tbody>
@@ -332,14 +320,8 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               className="text-[15px] sm:text-[16.5px] font-bold leading-tight tracking-wide uppercase"
               style={{ color: '#1a2b44' }}
             >
-              PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN
+              MONTHLY MEAN SEA LEVEL VARIATIONS
             </h2>
-            <p
-              className="text-[12px] sm:text-[13px] italic font-normal uppercase tracking-wide leading-tight mt-0.5"
-              style={{ color: '#334155' }}
-            >
-              Monthly Mean Sea Level Variations
-            </p>
           </div>
 
           {/* Subheader Year Centered */}
@@ -347,7 +329,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             className="text-center font-bold text-[12px] sm:text-[13px] tracking-wide"
             style={{ color: '#1a2b44' }}
           >
-            TAHUN / YEAR : <span className="tabular-nums">{yearData.year}</span>
+            YEAR : <span className="tabular-nums">{yearData.year}</span>
           </div>
 
           {/* Vector SVG Line Chart */}

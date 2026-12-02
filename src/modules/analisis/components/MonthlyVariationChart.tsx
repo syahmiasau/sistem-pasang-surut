@@ -2,24 +2,27 @@ import React, { useMemo } from 'react';
 import { MonthSummary } from '../types/tide';
 
 interface MonthlyVariationChartProps {
-  stationName: string;
+  stationName?: string;
   monthlySummaries: MonthSummary[];
   annualMeanM: number | null;
   year: number;
 }
 
 export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
-  stationName,
   monthlySummaries,
-  annualMeanM,
+  annualMeanM: annualMeanMetres,
   year: _year
 }) => {
+  // Semua nilai graf dalam sentimeter
+  const annualMeanM = annualMeanMetres !== null && !isNaN(annualMeanMetres) ? annualMeanMetres * 100 : null;
+  const MSL_BLUE = '#1d4ed8';
   // Extract values
   const dataPoints = useMemo(() => {
     return monthlySummaries.map((m) => ({
       month: m.month,
-      label: m.monthNameMs,
-      value: m.meanM
+      label: m.monthNameEn,
+      // Paparan dalam sentimeter
+      value: m.meanM !== null && !isNaN(m.meanM) ? m.meanM * 100 : null
     }));
   }, [monthlySummaries]);
 
@@ -36,31 +39,26 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
 
   const { minY, maxY, ticks } = useMemo(() => {
     if (validValues.length === 0) {
-      return { minY: 2.0, maxY: 2.6, ticks: [2.0, 2.2, 2.4, 2.6] };
+      return { minY: 200, maxY: 260, ticks: [200, 220, 240, 260] };
     }
     const minVal = Math.min(...validValues);
     const maxVal = Math.max(...validValues);
 
-    // Nice round ticks step (0.2)
-    const step = 0.2;
-    let min = Math.floor(minVal * 5) / 5;
-    let max = Math.ceil(maxVal * 5) / 5;
+    // Sela tanda 20 cm
+    const step = 20;
+    let min = Math.floor(minVal / step) * step;
+    let max = Math.ceil(maxVal / step) * step;
 
-    // Add breathing room if point sits directly on min or max boundary
-    if (minVal - min < 0.03) {
-      min = Number((min - 0.2).toFixed(2));
-    }
-    if (max - maxVal < 0.03) {
-      max = Number((max + 0.2).toFixed(2));
-    }
-
-    if (max - min < 0.4) {
-      min = Math.max(0, Number((min - 0.2).toFixed(2)));
-      max = Number((max + 0.2).toFixed(2));
+    // Ruang jika titik terlalu hampir dengan sempadan
+    if (minVal - min < 3) min -= step;
+    if (max - maxVal < 3) max += step;
+    if (max - min < 40) {
+      min = Math.max(0, min - step);
+      max += step;
     }
 
     const tickList: number[] = [];
-    for (let t = min; t <= max + 0.001; t = Number((t + step).toFixed(2))) {
+    for (let t = min; t <= max + 0.001; t += step) {
       tickList.push(t);
     }
 
@@ -69,11 +67,11 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
 
   // Chart dimensions
   const width = 760;
-  const height = 225;
+  const height = 262; // termasuk ruang petunjuk di bawah paksi
   const paddingLeft = 65;
   const paddingRight = 35;
   const paddingTop = 32;
-  const paddingBottom = 36;
+  const paddingBottom = 73;
 
   const chartInnerWidth = width - paddingLeft - paddingRight;
   const chartInnerHeight = height - paddingTop - paddingBottom;
@@ -123,20 +121,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
           fontWeight="400"
           textAnchor="middle"
         >
-          m
-        </text>
-
-        {/* Station Name label inside top-left of chart */}
-        <text
-          x={paddingLeft + 26}
-          y={paddingTop + 18}
-          fontSize="12.5"
-          fontWeight="700"
-          fill="#0f172a"
-          letterSpacing="0.03em"
-          style={{ textTransform: 'uppercase' }}
-        >
-          {stationName}
+          cm
         </text>
 
         {/* Y Axis line (exactly from maxY tick to minY tick) */}
@@ -172,7 +157,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
                 style={{ fontVariantNumeric: 'tabular-nums' }}
                 textAnchor="end"
               >
-                {tick.toFixed(1)}
+                {tick.toFixed(0)}
               </text>
             </g>
           );
@@ -208,18 +193,19 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
           );
         })}
 
-        {/* Annual Mean Sea Level Reference Line (Red Dashed Line) */}
+        {/* Annual Mean Sea Level (MSL) — garis titik-titik biru */}
         {annualMeanY !== null && (
           <line
             x1={paddingLeft}
             y1={annualMeanY}
             x2={width - paddingRight}
             y2={annualMeanY}
-            stroke="#8b1d1d"
-            strokeWidth="1.8"
-            strokeDasharray="6 4"
+            stroke={MSL_BLUE}
+            strokeWidth="2"
+            strokeDasharray="0.1 5"
+            strokeLinecap="round"
           >
-            <title>{`Min Tahunan: ${annualMeanM?.toFixed(3)} m`}</title>
+            <title>{`MSL: ${annualMeanM?.toFixed(1)} cm`}</title>
           </line>
         )}
 
@@ -250,7 +236,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
                 fill="#0f172a"
                 className="transition-all duration-150 cursor-pointer"
               >
-                <title>{`${pt.label}: ${pt.value?.toFixed(3)} m`}</title>
+                <title>{`${pt.label}: ${pt.value?.toFixed(1)} cm`}</title>
               </circle>
               {/* Quiet value text above point on hover only */}
               <text
@@ -263,11 +249,36 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
                 className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
                 textAnchor="middle"
               >
-                {pt.value?.toFixed(3)}m
+                {pt.value?.toFixed(1)} cm
               </text>
             </g>
           );
         })}
+        {/* Petunjuk / Legend */}
+        {(() => {
+          const ly = height - 18;
+          const cx = width / 2;
+          return (
+            <g fontSize="11.5" fill="#0f172a">
+              <line x1={cx - 300} y1={ly} x2={cx - 270} y2={ly} stroke="#0f172a" strokeWidth="1.75" />
+              <circle cx={cx - 285} cy={ly} r="3.8" fill="#0f172a" />
+              <text x={cx - 262} y={ly + 4}>Monthly mean sea level (each point represents one month)</text>
+              <line
+                x1={cx + 82}
+                y1={ly}
+                x2={cx + 118}
+                y2={ly}
+                stroke={MSL_BLUE}
+                strokeWidth="2"
+                strokeDasharray="0.1 5"
+                strokeLinecap="round"
+              />
+              <text x={cx + 126} y={ly + 4} fill={MSL_BLUE}>
+                {`MSL (annual mean${annualMeanM !== null ? ` = ${annualMeanM.toFixed(1)} cm` : ''})`}
+              </text>
+            </g>
+          );
+        })()}
       </svg>
     </div>
   );
