@@ -46,14 +46,14 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
     >
       {/* Document Content with clean A4 publication margins */}
       <div
-        className="pt-0 pb-16 relative z-10 flex flex-col space-y-20"
+        className="pt-0 pb-16 relative z-10 flex flex-col space-y-28"
         style={{ paddingLeft: `${(30 / 210) * 100}%`, paddingRight: `${(12 / 210) * 100}%` }} /* margin jilidan buku: kiri 30 mm, kanan 12 mm */
       >
         {/* Tajuk halaman gaya HARMONIC ANALYSIS (900 px = 210 mm) */}
-        <BookPageTitle title={stationDisplayName} pxPerMm={900 / 210} contentTopMm={0} gapAfterMm={4} />
+        <BookPageTitle title={stationDisplayName} pxPerMm={900 / 210} contentTopMm={0} gapAfterMm={10} />
 
         {/* SECTION 1: ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN */}
-        <section className="space-y-4">
+        <section className="space-y-6">
           {/* Unboxed Section Title */}
           <div className="w-full text-center pb-2">
             <h2
@@ -190,7 +190,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         </section>
 
         {/* SECTION 2: ARAS LAUT MIN BULANAN DAN TAHUNAN */}
-        <section className="space-y-4">
+        <section className="space-y-6">
           {/* Unboxed Section Title */}
           <div className="w-full text-center pb-2">
             <h2
@@ -305,7 +305,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         </section>
 
         {/* SECTION 3: PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN */}
-        <section className="space-y-4">
+        <section className="space-y-6">
           {/* Unboxed Section Title */}
           <div className="w-full text-center pb-2">
             <h2
