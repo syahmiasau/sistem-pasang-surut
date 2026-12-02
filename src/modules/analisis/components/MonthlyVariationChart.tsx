@@ -67,7 +67,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
 
   // Chart dimensions
   const width = 760;
-  const height = 440; // termasuk ruang petunjuk di bawah paksi
+  const height = 500; // termasuk ruang petunjuk di bawah paksi
   const paddingLeft = 65;
   const paddingRight = 35;
   const paddingTop = 32;
