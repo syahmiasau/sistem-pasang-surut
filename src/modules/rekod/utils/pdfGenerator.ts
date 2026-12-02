@@ -1,6 +1,45 @@
 import { jsPDF } from 'jspdf';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
+// Calibri (Carlito, metrik sama) untuk tajuk halaman gaya "HARMONIC ANALYSIS"
+import calibriBoldUrl from '../../../assets/fonts/Carlito-Bold.ttf?url';
+
+const TITLE_FONT = 'BookCalibri';
+
+async function embedTitleFont(doc: jsPDF): Promise<boolean> {
+  try {
+    const buf = await (await fetch(calibriBoldUrl)).arrayBuffer();
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    doc.addFileToVFS('BookCalibri-Bold.ttf', btoa(bin));
+    doc.addFont('BookCalibri-Bold.ttf', TITLE_FONT, 'bold');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let titleFontReady = false;
+
+/**
+ * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di kiri pada garis dasar
+ * 21 mm, garis tebal 0.8 mm pada 27 mm dan garis nipis 0.2 mm pada 28.2 mm,
+ * merentasi lebar kandungan (kiri 30 mm hingga kanan 198 mm).
+ */
+export function drawBookPageTitle(doc: jsPDF, title: string, x0 = 30, x1 = 198) {
+  doc.setFont(titleFontReady ? TITLE_FONT : 'helvetica', 'bold');
+  doc.setFontSize(20.16);
+  doc.setTextColor(0, 0, 0);
+  doc.text(title, x0, 21);
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.8);
+  doc.line(x0, 27, x1, 27);
+  doc.setLineWidth(0.2);
+  doc.line(x0, 28.2, x1, 28.2);
+}
 
 export interface PdfExportProgress {
   currentPage: number;
@@ -29,6 +68,7 @@ export async function generateBookPdf(
     format: 'a4',
     compress: true,
   });
+  titleFontReady = await embedTitleFont(doc);
 
   const targetStations = mode === 'all-stations-tables' ? stationsList : [stationsList[0]];
   const pagesPerStation = 13;
@@ -95,16 +135,8 @@ function renderMonthlyHourlyPdfPage(
   const totalW = dayColW + 24 * hourColW + meanColW; // 168.0mm
   const centerX = colX0 + totalW / 2; // 114.0mm
 
-  // Centered bilingual header over printable area (Monospace matching reference PDF)
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(0, 0, 0);
-  doc.text('JADUAL KETINGGIAN SETIAP JAM', centerX, 19.0, { align: 'center' });
-
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(11);
-  doc.setTextColor(30, 41, 59);
-  doc.text('TABLE OF HOURLY HEIGHTS', centerX, 23.7, { align: 'center' });
+  // Tajuk halaman gaya "HARMONIC ANALYSIS" (kedudukan sama pada setiap halaman)
+  drawBookPageTitle(doc, 'TABLE OF HOURLY HEIGHTS', colX0, colX0 + totalW);
 
   // Sub-header row: Left station name, Right month & year (Monospace bold)
   doc.setFont('courier', 'bold');
@@ -262,16 +294,8 @@ function renderDailyMonthlyMeanPdfPage(
   const totalW = dayColW + 12 * monthColW; // 168.0mm
   const centerX = colX0 + totalW / 2; // 114.0mm
 
-  // Centered bilingual header over printable area (Monospace matching reference PDF)
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(0, 0, 0);
-  doc.text('ARAS LAUT MIN HARIAN DAN BULANAN', centerX, 19.0, { align: 'center' });
-
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(11);
-  doc.setTextColor(30, 41, 59);
-  doc.text('DAILY AND MONTHLY MEAN SEA LEVELS', centerX, 23.7, { align: 'center' });
+  // Tajuk halaman gaya "HARMONIC ANALYSIS" (kedudukan sama pada setiap halaman)
+  drawBookPageTitle(doc, 'DAILY AND MONTHLY MEAN SEA LEVELS', colX0, colX0 + totalW);
 
   doc.setFont('courier', 'bold');
   doc.setFontSize(10);
@@ -279,7 +303,7 @@ function renderDailyMonthlyMeanPdfPage(
   doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
   doc.text(String(settings.year), colX0 + totalW, 34.5, { align: 'right' });
 
-  // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 19.0/23.7 mm,
+  // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 21 mm + garis 27/28.2 mm,
   // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~285 mm.
   const startY = 38.0;
   const headerH = 6.9;

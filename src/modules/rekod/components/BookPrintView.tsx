@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from '../utils/shdParser.ts';
 import { Printer, ArrowLeft, BookOpen, FileDown } from 'lucide-react';
@@ -86,15 +87,8 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
               className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
             >
               <div className="flex-1 flex flex-col">
-                {/* Centered Official Bilingual Header */}
-                <div className="text-center mt-4 mb-8 font-mono-tide">
-                  <h2 className="text-sm sm:text-[15px] font-bold uppercase text-black">
-                    JADUAL KETINGGIAN SETIAP JAM
-                  </h2>
-                  <p className="text-sm sm:text-[15px] font-normal uppercase text-slate-800 mt-0.5">
-                    TABLE OF HOURLY HEIGHTS
-                  </p>
-                </div>
+                {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
+                <BookPageTitle title="TABLE OF HOURLY HEIGHTS" contentTopMm={10.5} />
 
                 {/* Left Station Name & Right Month Year */}
                 <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">
@@ -187,15 +181,8 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
           className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
         >
           <div>
-            {/* Centered Bilingual Header */}
-            <div className="text-center mt-4 mb-8 font-mono-tide">
-              <h2 className="text-sm sm:text-[15px] font-bold uppercase text-black">
-                ARAS LAUT MIN HARIAN DAN BULANAN
-              </h2>
-              <p className="text-sm sm:text-[15px] font-normal uppercase text-slate-800 mt-0.5">
-                DAILY AND MONTHLY MEAN SEA LEVELS
-              </p>
-            </div>
+            {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
+            <BookPageTitle title="DAILY AND MONTHLY MEAN SEA LEVELS" contentTopMm={10.5} />
 
             {/* Left Station Name & Right Year */}
             <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">

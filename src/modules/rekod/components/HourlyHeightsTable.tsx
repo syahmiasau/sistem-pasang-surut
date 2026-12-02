@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_MALAY, MONTH_NAMES_ENGLISH } from '../utils/shdParser.ts';
 import { ChevronLeft, ChevronRight, Calendar, Maximize2, Minimize2 } from 'lucide-react';
@@ -122,15 +123,8 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
               : 'w-full p-4 sm:p-6 md:p-8'
           }`}
         >
-          {/* Centered Official Bilingual Header */}
-          <div className="text-center mt-4 mb-8 font-mono-tide">
-            <h1 className="text-sm sm:text-[15px] font-bold uppercase text-black">
-              JADUAL KETINGGIAN SETIAP JAM
-            </h1>
-            <p className="text-sm sm:text-[15px] font-normal uppercase text-slate-800 mt-0.5">
-              TABLE OF HOURLY HEIGHTS
-            </p>
-          </div>
+          {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
+          <BookPageTitle title="TABLE OF HOURLY HEIGHTS" contentTopMm={10.5} />
 
           {/* Left Station Name & Right Full Month Year */}
           <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">

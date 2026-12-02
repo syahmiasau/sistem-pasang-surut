@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationTideData, ChartConfig } from '../types';
 import { TideChartMonth } from './TideChartMonth';
 import { exportTideDataToPdf } from '../utils/pdfExport';
@@ -219,12 +220,8 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
               style={{ minHeight: '1080px' }}
             >
               <div>
-                {/* Clean Centered Station Title (No underline, no subtitle) */}
-                <div className="text-center mb-6">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-wider text-[#0f172a] uppercase font-sans">
-                    {stationDisplayName}
-                  </h1>
-                </div>
+                {/* Tajuk halaman gaya HARMONIC ANALYSIS (kedudukan sama setiap helaian) */}
+                <BookPageTitle title={stationDisplayName} contentTopMm={12.7} gapAfterMm={5} />
 
                 {/* 4 Monthly subplots on clean white paper */}
                 <div className="space-y-5">

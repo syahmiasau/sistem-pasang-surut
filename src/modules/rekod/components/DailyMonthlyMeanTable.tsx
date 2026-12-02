@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_MALAY } from '../utils/shdParser.ts';
 
@@ -17,15 +18,8 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
     <div className="flex justify-center my-4">
       {/* Portrait Document Outer Wrapper matching exact reference layout */}
       <div className="w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
-        {/* Centered Bilingual Header */}
-        <div className="text-center mt-4 mb-8 font-mono-tide">
-          <h1 className="text-sm sm:text-[15px] font-bold uppercase text-black">
-            ARAS LAUT MIN HARIAN DAN BULANAN
-          </h1>
-          <p className="text-sm sm:text-[15px] font-normal uppercase text-slate-800 mt-0.5">
-            DAILY AND MONTHLY MEAN SEA LEVELS
-          </p>
-        </div>
+        {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
+        <BookPageTitle title="DAILY AND MONTHLY MEAN SEA LEVELS" contentTopMm={10.5} />
 
         {/* Left Station Name & Right Year */}
         <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">

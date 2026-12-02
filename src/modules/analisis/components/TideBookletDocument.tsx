@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { YearDataset } from '../types/tide';
 import { MonthlyVariationChart } from './MonthlyVariationChart';
 
@@ -45,20 +46,11 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
     >
       {/* Document Content with clean A4 publication margins */}
       <div
-        className="pt-14 pb-16 relative z-10 flex flex-col space-y-20"
+        className="pt-0 pb-16 relative z-10 flex flex-col space-y-20"
         style={{ paddingLeft: `${(30 / 210) * 100}%`, paddingRight: `${(12 / 210) * 100}%` }} /* margin jilidan buku: kiri 30 mm, kanan 12 mm */
       >
-        {/* Main Station Header — gaya "HARMONIC ANALYSIS": tajuk + garis tebal & nipis */}
-        <div>
-          <h1
-            className="text-2xl sm:text-[30px] font-bold tracking-wide uppercase leading-tight"
-            style={{ color: '#000000' }}
-          >
-            {stationDisplayName}
-          </h1>
-          <div className="mt-3" style={{ height: '3px', backgroundColor: '#000000' }} />
-          <div className="mt-[4px]" style={{ height: '1px', backgroundColor: '#000000' }} />
-        </div>
+        {/* Tajuk halaman gaya HARMONIC ANALYSIS (900 px = 210 mm) */}
+        <BookPageTitle title={stationDisplayName} pxPerMm={900 / 210} contentTopMm={0} gapAfterMm={4} />
 
         {/* SECTION 1: ARAS LAUT TERTINGGI DAN TERENDAH SETIAP BULAN */}
         <section className="space-y-4">
