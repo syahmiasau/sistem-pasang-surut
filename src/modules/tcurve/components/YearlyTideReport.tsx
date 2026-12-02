@@ -3,6 +3,7 @@ import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationTideData, ChartConfig } from '../types';
 import { TideChartMonth } from './TideChartMonth';
 import { exportTideDataToPdf } from '../utils/pdfExport';
+import { readPageNumbering, usePageNumbering, PageNumberControl, PageNumberFooter } from '../../../lib/pageNumbering.tsx';
 import { MoonPhaseElement } from './MoonPhaseIcon';
 import { Download, Printer, ChevronLeft, ChevronRight, Eye, Minus, Plus, Moon, Image as ImageIcon } from 'lucide-react';
 
@@ -41,11 +42,13 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
       config.stationName || stationData.stationName,
       selectedYear,
       stationData.monthlyData,
-      config
+      config,
+      readPageNumbering('tcurve')
     );
   };
 
   const stationDisplayName = (config.stationName || stationData.stationName).toUpperCase();
+  const pn = usePageNumbering('tcurve');
 
   return (
     <div className="space-y-6">
@@ -106,6 +109,8 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
               <Printer className="w-3.5 h-3.5 text-[#64748b]" />
               Print All Sheets
             </button>
+
+            <PageNumberControl mod="tcurve" />
 
             <button
               onClick={handleDownloadPdf}
@@ -216,7 +221,7 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
           return (
             <div
               key={`page-${pageNo}`}
-              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] pl-12 pr-5 py-10 sm:pl-[117px] sm:pr-[47px] sm:py-12 print:py-4 print:px-0 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-start"
+              className="w-full max-w-[820px] bg-white rounded-xs border border-[#cbd5e1] pl-12 pr-5 py-10 sm:pl-[117px] sm:pr-[47px] sm:pt-12 sm:pb-[64px] print:py-4 print:px-0 print:border-none print:shadow-none print:w-full relative shadow-xs flex flex-col justify-start"
               style={{ minHeight: '1080px' }}
             >
               <div>
@@ -275,6 +280,7 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
                   </div>
                 )}
               </div>
+              {pn.enabled && <PageNumberFooter n={pn.start + pageNo - 1} pxPerMm={820 / 210} />}
             </div>
           );
         })}

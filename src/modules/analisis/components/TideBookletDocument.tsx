@@ -1,5 +1,6 @@
 import React from 'react';
 import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
+import { usePageNumbering, PageNumberFooter } from '../../../lib/pageNumbering.tsx';
 import { YearDataset } from '../types/tide';
 import { MonthlyVariationChart } from './MonthlyVariationChart';
 
@@ -29,6 +30,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
     stationDisplayName === 'PULAU LANGKAWI' ? 'LANGKAWI' : stationDisplayName;
   const tableStationTitle = toTitleCase(tableStationUpper);
   const months = yearData.monthlySummaries;
+  const pn = usePageNumbering('analisis');
 
   return (
     <div
@@ -335,6 +337,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
           </div>
         </section>
       </div>
+      {pn.enabled && <PageNumberFooter n={pn.start} pxPerMm={900 / 210} />}
     </div>
   );
 };

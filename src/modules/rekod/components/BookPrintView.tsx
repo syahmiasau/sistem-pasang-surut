@@ -3,6 +3,7 @@ import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from '../utils/shdParser.ts';
 import { Printer, ArrowLeft, BookOpen, FileDown } from 'lucide-react';
+import { usePageNumbering, PageNumberControl, PageNumberFooter } from '../../../lib/pageNumbering.tsx';
 
 interface BookPrintViewProps {
   data: StationYearData;
@@ -22,6 +23,8 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
   isGeneratingPdf = false,
 }) => {
   const daysList = Array.from({ length: 31 }, (_, i) => i + 1);
+  const pn = usePageNumbering('rekod');
+  const PX_PER_MM = 850 / 210;
 
   return (
     <div className="bg-slate-100 min-h-screen py-4 sm:py-8 text-slate-900">
@@ -49,6 +52,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+            <PageNumberControl mod="rekod" className="[&_label]:text-slate-300" />
             {onDownloadPdf && (
               <button
                 type="button"
@@ -84,7 +88,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
           return (
             <section
               key={`hourly-${monthNum}`}
-              className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
+              className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[60px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[10mm]' : 'print:min-h-0'}`}
             >
               <div className="flex-1 flex flex-col">
                 {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
@@ -171,6 +175,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                   </div>
                 </div>
               </div>
+              {pn.enabled && <PageNumberFooter n={pn.start + mIdx} pxPerMm={PX_PER_MM} />}
             </section>
           );
         })}
@@ -178,7 +183,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
         {/* PAGE 13: ARAS LAUT MIN HARIAN DAN BULANAN / DAILY AND MONTHLY MEAN SEA LEVELS */}
         <section
           key="daily-monthly-mean"
-          className="bg-white py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:min-h-0"
+          className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[60px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[10mm]' : 'print:min-h-0'}`}
         >
           <div>
             {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
@@ -274,6 +279,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
               </span>
             </div>
           </div>
+          {pn.enabled && <PageNumberFooter n={pn.start + 12} pxPerMm={PX_PER_MM} />}
         </section>
       </div>
     </div>

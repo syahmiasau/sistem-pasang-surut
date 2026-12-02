@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Building2, Plus, Trash2, FileText, Eye, Library } from 'lucide-react';
 import { StationYearData, BookSettings } from '../types/tide.ts';
 import { generateBookPdf } from '../utils/pdfGenerator.ts';
+import { readPageNumbering } from '../../../lib/pageNumbering.tsx';
 
 interface StationManagerModalProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export const StationManagerModal: React.FC<StationManagerModalProps> = ({
         year: stn.year,
       };
 
-      const pdfBlob = await generateBookPdf(stn, stnSettings, undefined, 'tables-only');
+      const pdfBlob = await generateBookPdf(stn, stnSettings, undefined, 'tables-only', readPageNumbering('rekod'));
       const safeName = stn.stationName
         .trim()
         .replace(/[^A-Za-z0-9]+/g, '_')

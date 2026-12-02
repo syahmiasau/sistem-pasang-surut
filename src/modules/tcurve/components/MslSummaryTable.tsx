@@ -2,6 +2,7 @@ import React from 'react';
 import { StationTideData, ChartConfig } from '../types';
 import { computeMslSummaryForYear } from '../utils/mslCalculator';
 import { exportTideDataToPdf } from '../utils/pdfExport';
+import { readPageNumbering } from '../../../lib/pageNumbering.tsx';
 import { FileText, HelpCircle, Printer, Download } from 'lucide-react';
 
 interface MslSummaryTableProps {
@@ -34,7 +35,8 @@ export const MslSummaryTable: React.FC<MslSummaryTableProps> = ({
         stationDisplayName,
         selectedYear,
         stationData.monthlyData,
-        config
+        config,
+        readPageNumbering('tcurve')
       );
     }
   };

@@ -13,6 +13,7 @@ import { HourlyInspectorModal } from './components/HourlyInspectorModal';
 import { DataImportModal } from './components/DataImportModal';
 import { TideEditorModal } from './components/TideEditorModal';
 import { exportDocumentToPdf, exportSummaryToCsv } from './utils/pdfExport';
+import { readPageNumbering } from '../../lib/pageNumbering.tsx';
 import { CheckCircle2, AlertCircle, FileText, Info } from 'lucide-react';
 
 export default function App() {
@@ -132,7 +133,8 @@ export default function App() {
     try {
       const cleanStation = customStationName.replace(/\s+/g, '_');
       const filename = `Pembukuan_Tides_${cleanStation}_${currentYearData.year}.pdf`;
-      await exportDocumentToPdf('tide-publication-document', filename);
+      const pn = readPageNumbering('analisis');
+      await exportDocumentToPdf('tide-publication-document', filename, pn.enabled ? pn.start : null);
       setFeedbackToast({
         message: `PDF ${filename} berjaya dimuat turun!`,
         type: 'success'

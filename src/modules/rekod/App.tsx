@@ -17,6 +17,7 @@ import { StationSettingsModal } from './components/StationSettingsModal.tsx';
 import { StationManagerModal } from './components/StationManagerModal.tsx';
 import { generateBookPdf, PdfExportProgress } from './utils/pdfGenerator.ts';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { readPageNumbering } from '../../lib/pageNumbering.tsx';
 
 export default function App() {
   // Multi-station state
@@ -132,7 +133,8 @@ export default function App() {
         targetData,
         settings,
         (prog) => setPdfProgress(prog),
-        mode
+        mode,
+        readPageNumbering('rekod')
       );
 
       const safeStationName = activeStation.stationName

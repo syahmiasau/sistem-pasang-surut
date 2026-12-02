@@ -1,45 +1,10 @@
 import { jsPDF } from 'jspdf';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
-// Calibri (Carlito, metrik sama) untuk tajuk halaman gaya "HARMONIC ANALYSIS"
-import calibriBoldUrl from '../../../assets/fonts/Carlito-Bold.ttf?url';
+import { embedBookFonts, drawBookPageTitle, drawPageNumber, CONTENT_BOTTOM_MM } from '../../../lib/bookPdf.ts';
+import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
-const TITLE_FONT = 'BookCalibri';
-
-async function embedTitleFont(doc: jsPDF): Promise<boolean> {
-  try {
-    const buf = await (await fetch(calibriBoldUrl)).arrayBuffer();
-    let bin = '';
-    const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    doc.addFileToVFS('BookCalibri-Bold.ttf', btoa(bin));
-    doc.addFont('BookCalibri-Bold.ttf', TITLE_FONT, 'bold');
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-let titleFontReady = false;
-
-/**
- * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di kiri pada garis dasar
- * 21 mm, garis tebal 0.8 mm pada 27 mm dan garis nipis 0.2 mm pada 28.2 mm,
- * merentasi lebar kandungan (kiri 30 mm hingga kanan 198 mm).
- */
-export function drawBookPageTitle(doc: jsPDF, title: string, x0 = 30, x1 = 198) {
-  doc.setFont(titleFontReady ? TITLE_FONT : 'helvetica', 'bold');
-  doc.setFontSize(20.16);
-  doc.setTextColor(0, 0, 0);
-  doc.text(title, x0, 21);
-  doc.setDrawColor(0, 0, 0);
-  doc.setLineWidth(0.8);
-  doc.line(x0, 27, x1, 27);
-  doc.setLineWidth(0.2);
-  doc.line(x0, 28.2, x1, 28.2);
-}
+export { drawBookPageTitle };
 
 export interface PdfExportProgress {
   currentPage: number;
@@ -56,7 +21,8 @@ export async function generateBookPdf(
   stationOrStations: StationYearData | StationYearData[],
   settings: BookSettings,
   onProgress?: (progress: PdfExportProgress) => void,
-  mode: PdfExportMode = 'tables-only'
+  mode: PdfExportMode = 'tables-only',
+  numbering: PageNumbering = { enabled: false, start: 1 }
 ): Promise<Blob> {
   const stationsList = Array.isArray(stationOrStations)
     ? stationOrStations
@@ -68,7 +34,8 @@ export async function generateBookPdf(
     format: 'a4',
     compress: true,
   });
-  titleFontReady = await embedTitleFont(doc);
+  await embedBookFonts(doc);
+  const stamp = () => { if (numbering.enabled) drawPageNumber(doc, numbering.start + currentPage - 1); };
 
   const targetStations = mode === 'all-stations-tables' ? stationsList : [stationsList[0]];
   const pagesPerStation = 13;
@@ -96,6 +63,7 @@ export async function generateBookPdf(
             : `Menjana Jadual Ketinggian Setiap Jam (${MONTH_NAMES_ENGLISH[m - 1]})...`,
       });
       renderMonthlyHourlyPdfPage(doc, stn, m, stnSettings);
+      stamp();
     }
 
     currentPage++;
@@ -109,6 +77,7 @@ export async function generateBookPdf(
           : 'Menjana Jadual Aras Laut Min Harian & Bulanan...',
     });
     renderDailyMonthlyMeanPdfPage(doc, stn, stnSettings);
+    stamp();
   }
 
   return doc.output('blob');
@@ -148,9 +117,9 @@ function renderMonthlyHourlyPdfPage(
   const startY = 38.0;
   const headerH = 6.5;
   const daysInMonth = new Date(settings.year, month, 0).getDate();
-  // Isi halaman A4: nota terakhir berakhir ~285 mm (margin bawah 12 mm), tiada ruang kosong
+  // Isi halaman A4: nota terakhir berakhir ~279 mm; ruang bawah untuk nombor halaman
   const footerExtent = 3.5 + 11.5 + 11.5;
-  const rowH = (285 - footerExtent - startY - headerH) / daysInMonth;
+  const rowH = (CONTENT_BOTTOM_MM - footerExtent - startY - headerH) / daysInMonth;
   const totalTableH = headerH + daysInMonth * rowH;
 
   // Pure white table background
@@ -304,10 +273,10 @@ function renderDailyMonthlyMeanPdfPage(
   doc.text(String(settings.year), colX0 + totalW, 34.5, { align: 'right' });
 
   // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 21 mm + garis 27/28.2 mm,
-  // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~285 mm.
+  // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~279 mm (ruang nombor halaman).
   const startY = 38.0;
   const headerH = 6.9;
-  const rowH = (285 - startY - headerH - 6.2 - 18.0) / 31;
+  const rowH = (CONTENT_BOTTOM_MM - startY - headerH - 6.2 - 18.0) / 31;
   const totalDataH = headerH + 31 * rowH;
   const mmslH = 6.2;
   const fullTableH = totalDataH + mmslH;

@@ -1,6 +1,7 @@
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { YearDataset } from '../types/tide';
+import { embedBookFonts, drawPageNumber } from '../../../lib/bookPdf';
 
 /**
  * Converts oklch(...) color string to standard rgb(...) or rgba(...)
@@ -44,7 +45,8 @@ function oklchToRgb(str: string): string {
 
 export async function exportDocumentToPdf(
   elementId: string,
-  filename: string = 'Pembukuan_Tides_Level.pdf'
+  filename: string = 'Pembukuan_Tides_Level.pdf',
+  pageNumber: number | null = null
 ): Promise<void> {
   const element = document.getElementById(elementId);
   if (!element) {
@@ -145,6 +147,10 @@ export async function exportDocumentToPdf(
 
   // Align top (document already has official A4 top/side margins)
   pdf.addImage(imgData, 'PNG', pdfWidth - renderWidth, 0, renderWidth, renderHeight, undefined, 'FAST');
+  if (pageNumber !== null) {
+    await embedBookFonts(pdf);
+    drawPageNumber(pdf, pageNumber);
+  }
   pdf.save(filename);
 }
 

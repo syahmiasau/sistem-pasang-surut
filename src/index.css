@@ -224,3 +224,16 @@
     height: 297mm;
   }
 }
+
+/* Nombor halaman output buku: semasa cetak, guna unit mm dalam ruang teks (margin @page sudah termasuk jilidan) */
+@media print {
+  .book-page-number {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    font-size: 11pt !important;
+  }
+}
+@media print {
+  .module-analisis .book-page-number { left: 30mm !important; right: 12mm !important; bottom: 4mm !important; }
+}

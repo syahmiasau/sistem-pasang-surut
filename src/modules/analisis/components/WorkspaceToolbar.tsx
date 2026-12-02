@@ -1,6 +1,7 @@
 import React from 'react';
 import { YearDataset } from '../types/tide';
 import { Calendar, Download, Eye, Upload, FileSpreadsheet, Edit3 } from 'lucide-react';
+import { PageNumberControl } from '../../../lib/pageNumbering.tsx';
 
 interface WorkspaceToolbarProps {
   yearData: YearDataset;
@@ -114,6 +115,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
             Eksport CSV
           </button>
+          <PageNumberControl mod="analisis" />
           <button
             onClick={onDownloadPdf}
             disabled={isExportingPdf}

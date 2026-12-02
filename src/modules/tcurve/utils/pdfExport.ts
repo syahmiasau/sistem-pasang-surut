@@ -1,5 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { MonthlyTideDataset, ChartConfig } from '../types';
+import { embedBookFonts, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf';
+import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
 function hexToRgb(hex: string | undefined, fallback: [number, number, number]): [number, number, number] {
   if (!hex) return fallback;
@@ -43,11 +45,12 @@ function drawHalfCircleOnPdf(
   doc.fill();
 }
 
-export function exportTideDataToPdf(
+export async function exportTideDataToPdf(
   stationName: string,
   year: number,
   monthlyDatasets: MonthlyTideDataset[],
-  config: ChartConfig
+  config: ChartConfig,
+  numbering: PageNumbering = { enabled: false, start: 1 }
 ) {
   // A4 Portrait dimensions: 210mm x 297mm
   const doc = new jsPDF({
@@ -58,6 +61,7 @@ export function exportTideDataToPdf(
 
   const months = monthlyDatasets.filter(m => m.year === year);
   if (months.length === 0) return;
+  await embedBookFonts(doc);
 
   // 4 months per page -> 3 chart pages for 12 months
   const monthsPerPage = 4;
@@ -72,22 +76,20 @@ export function exportTideDataToPdf(
       doc.addPage('a4', 'portrait');
     }
 
-    // Page Header: Clean Centered Station Title
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
-    doc.setTextColor(15, 23, 42);
-    doc.text(stationName.toUpperCase(), 105, 18, { align: 'center' });
+    // Tajuk halaman gaya HARMONIC ANALYSIS (sama kedudukan dengan output buku lain)
+    drawBookPageTitle(doc, stationName.toUpperCase());
+    if (numbering.enabled) drawPageNumber(doc, numbering.start + p);
 
     const pageMonths = months.slice(p * monthsPerPage, (p + 1) * monthsPerPage);
 
     // Plot 4 months cleanly on page
     pageMonths.forEach((mDataset, idx) => {
-      const startY = 23 + idx * 63;
+      const startY = 31 + idx * 60;
       drawMonthChartOnPdf(doc, mDataset, startY, config);
     });
 
     // Page Petunjuk / Legend at BOTTOM below the 4 charts
-    const legY = 275;
+    const legY = 273; // ruang bawah (~289 mm) dikhaskan untuk nombor halaman
     doc.setFontSize(5.8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(51, 65, 85);

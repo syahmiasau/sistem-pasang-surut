@@ -14,6 +14,7 @@ import {
   Loader2,
   Library,
 } from 'lucide-react';
+import { PageNumberControl } from '../../../lib/pageNumbering.tsx';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 
 interface HeaderNavbarProps {
@@ -246,6 +247,9 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
             >
               <Settings className="w-4 h-4" />
             </button>
+
+            {/* Nombor halaman output */}
+            <PageNumberControl mod="rekod" className="[&_label]:text-slate-300" />
 
             {/* PDF Dropdown Button */}
             <div className="relative">
