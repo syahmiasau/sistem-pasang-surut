@@ -307,7 +307,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
         </section>
 
         {/* SECTION 3: PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN (dinaikkan sedikit) */}
-        <section className="space-y-4 !mt-16">
+        <section className="space-y-4 -mt-8">
           {/* Unboxed Section Title */}
           <div className="w-full text-center pb-2">
             <h2
