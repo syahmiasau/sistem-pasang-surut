@@ -40,14 +40,14 @@ export async function embedBookFonts(doc: jsPDF): Promise<boolean> {
 const fontFor = (doc: jsPDF) => (ready.has(doc) ? BOOK_FONT : 'helvetica');
 
 /**
- * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di kiri pada garis dasar
- * 21 mm, garis tebal 0.8 mm pada 27 mm dan garis nipis 0.2 mm pada 28.2 mm.
+ * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di tengah pada garis dasar
+ * 21 mm (di tengah), garis tebal 0.8 mm pada 27 mm dan garis nipis 0.2 mm pada 28.2 mm.
  */
 export function drawBookPageTitle(doc: jsPDF, title: string, x0 = 30, x1 = 198) {
   doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(20.16);
   doc.setTextColor(0, 0, 0);
-  doc.text(title, x0, 21);
+  doc.text(title, (x0 + x1) / 2, 21, { align: 'center' });
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.8);
   doc.line(x0, 27, x1, 27);

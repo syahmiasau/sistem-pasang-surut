@@ -261,7 +261,7 @@ function TX(x,y,t,s,pt,c,a,f){var o=T(x,y,t,f||'calibri',s,pt*1.12,a);o.c=c||INK
 var MAJOR=['M2','S2','N2','K2','K1','O1','P1','Q1'];
 function tideType(F){return F<0.25?'SEMI-DIURNAL':F<1.5?'CAMPURAN, UTAMA SEMI-DIURNAL':F<=3?'CAMPURAN, UTAMA DIURNAL':'DIURNAL'}
 function band(o,f,t1,t2){
-  o.push(TX(15,21,t1,'bold',18,INK));if(t2)o.push(TX(15,25,t2,'italic',10,GREY));
+  o.push(TX(105,21,t1,'bold',18,INK,'center'));if(t2)o.push(TX(105,25,t2,'italic',10,GREY,'center'));
   o.push(Ln(15,27,195,27,INK,0.8));o.push(Ln(15,28.2,195,28.2,INK,0.2));
 }
 function infoBox(o,x,y,w,h,title,rows,lw){

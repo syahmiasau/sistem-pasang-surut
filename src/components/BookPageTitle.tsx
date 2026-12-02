@@ -52,6 +52,7 @@ export function BookPageTitle({
           lineHeight: 1,
           textTransform: 'uppercase',
           whiteSpace: 'nowrap',
+          textAlign: 'center',
         }}
       >
         {title}
