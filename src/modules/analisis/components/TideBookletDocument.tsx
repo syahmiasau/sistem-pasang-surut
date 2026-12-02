@@ -306,8 +306,8 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
           </div>
         </section>
 
-        {/* SECTION 3: PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN */}
-        <section className="space-y-6">
+        {/* SECTION 3: PERUBAHAN-PERUBAHAN ARAS LAUT MIN BULANAN (dinaikkan sedikit) */}
+        <section className="space-y-4 !mt-16">
           {/* Unboxed Section Title */}
           <div className="w-full text-center pb-2">
             <h2
@@ -327,7 +327,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
           </div>
 
           {/* Vector SVG Line Chart */}
-          <div className="px-2 pt-3">
+          <div className="px-2 pt-1">
             <MonthlyVariationChart
               stationName={tableStationUpper}
               monthlySummaries={months}

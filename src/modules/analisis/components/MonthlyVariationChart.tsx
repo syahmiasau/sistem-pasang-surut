@@ -66,8 +66,8 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
   }, [validValues]);
 
   // Chart dimensions
-  const width = 760;
-  const height = 380; // termasuk ruang petunjuk di bawah paksi
+  const width = 660;
+  const height = 340; // termasuk ruang petunjuk di bawah paksi
   const paddingLeft = 65;
   const paddingRight = 35;
   const paddingTop = 32;
@@ -109,7 +109,7 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
     <div className="w-full flex flex-col items-center select-none">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto max-w-[760px] font-calibri"
+        className="w-full h-auto max-w-[660px] font-calibri"
         style={{ overflow: 'visible' }}
       >
         {/* Unit label 'm' above top of Y-axis */}
