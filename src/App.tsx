@@ -6,9 +6,10 @@
  *  - Analisis / Pembukuan Aras Laut (Tertinggi, Terendah, Min Bulanan/Tahunan, Graf Variasi)
  *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
  *  - Editor Infografik Aras Pasang Surut (rajah A4 dengan tajuk boleh diseret)
+ *  - Pembukuan Analisis Harmonik (fail .rpt Totis → halaman buku pemalar harmonik)
  *
  * Setiap halaman ada alamat sendiri (#home, #tcurve, #rekod, #analisis, #perbandingan,
- * #infografik) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
+ * #infografik, #harmonik) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang apabila bertukar halaman.
  *
  * @license
@@ -17,7 +18,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight, BookOpen, BarChart3, GitCompareArrows, Home, Image as ImageIcon, LineChart,
+  Activity, ArrowRight, BookOpen, BarChart3, GitCompareArrows, Home, Image as ImageIcon, LineChart,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
@@ -26,7 +27,7 @@ import PerbandinganApp from './modules/perbandingan/App.tsx';
 import InfografikApp from './modules/infografik/App.tsx';
 import logoUrl from './assets/logo.png';
 
-type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan' | 'infografik';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan' | 'infografik' | 'harmonik';
 type PageKey = 'home' | ModuleKey;
 
 interface ModuleDef {
@@ -78,6 +79,14 @@ const MODULES: ModuleDef[] = [
     features: ['Nilai & nama aras', 'Aras tambahan', 'Seret tajuk', 'PDF A4 fon Calibri'],
     icon: ImageIcon,
     accent: 'from-rose-500 to-pink-700',
+  },
+  {
+    key: 'harmonik',
+    label: 'Analisis Harmonik',
+    subtitle: 'Pembukuan pemalar harmonik daripada fail .rpt (Totis)',
+    features: ['Muat naik banyak fail .rpt', 'Fasa κ dan g dikira', 'Halaman Aras Air / Datum', 'PDF buku & CSV'],
+    icon: Activity,
+    accent: 'from-cyan-500 to-sky-700',
   },
 ];
 
@@ -146,6 +155,11 @@ function HomePage() {
 
 export default function App() {
   const [page, setPage] = useState<PageKey>(pageFromHash);
+  // Modul Harmonik (halaman HTML berasingan) hanya dimuatkan apabila mula-mula dibuka
+  const [harmonikLoaded, setHarmonikLoaded] = useState(false);
+  useEffect(() => {
+    if (page === 'harmonik') setHarmonikLoaded(true);
+  }, [page]);
 
   // Ikut #alamat (klik tab, pautan dari Blogger, butang Back/Forward)
   useEffect(() => {
@@ -227,6 +241,15 @@ export default function App() {
       </div>
       <div className="module-infografik flex-1 flex flex-col" hidden={page !== 'infografik'}>
         <InfografikApp />
+      </div>
+      <div className="module-harmonik flex-1 flex flex-col" hidden={page !== 'harmonik'}>
+        {harmonikLoaded && (
+          <iframe
+            src={`${import.meta.env.BASE_URL}harmonik/index.html`}
+            title="Pembukuan Analisis Harmonik"
+            className="w-full flex-1 border-0 bg-white min-h-[calc(100vh-120px)]"
+          />
+        )}
       </div>
     </div>
   );
