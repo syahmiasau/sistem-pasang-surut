@@ -35,7 +35,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
       id="tide-publication-document"
       className="mx-auto w-full max-w-[900px] shadow-xl relative overflow-hidden font-calibri print:shadow-none print:border-none print:w-full print:max-w-none print:m-0"
       style={{
-        minHeight: '1240px',
+        minHeight: `${(900 * 297) / 210}px`, // tepat nisbah A4
         backgroundColor: '#ffffff',
         color: '#000000',
         borderColor: '#e2e8f0',
@@ -45,7 +45,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
     >
       {/* Document Content with clean A4 publication margins */}
       <div
-        className="pt-14 pb-16 relative z-10 flex flex-col space-y-16"
+        className="pt-14 pb-16 relative z-10 flex flex-col space-y-20"
         style={{ paddingLeft: `${(30 / 210) * 100}%`, paddingRight: `${(12 / 210) * 100}%` }} /* margin jilidan buku: kiri 30 mm, kanan 12 mm */
       >
         {/* Main Station Header — gaya "HARMONIC ANALYSIS": tajuk + garis tebal & nipis */}
@@ -128,7 +128,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
               </thead>
               <tbody style={{ color: '#000000' }}>
                 {/* Row 1: Highest (Tertinggi) */}
-                <tr style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #000000' }}>
+                <tr style={{ borderBottom: '1px solid #000000' }}>
                   {/* Station Name cell spanning 2 rows */}
                   <td
                     rowSpan={2}
@@ -167,7 +167,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                 </tr>
 
                 {/* Row 2: Lowest (Terendah) */}
-                <tr style={{ backgroundColor: '#ffffff' }}>
+                <tr>
                   <td
                     className="py-2 px-1.5 font-normal"
                     style={{
@@ -268,7 +268,7 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
                 </tr>
               </thead>
               <tbody style={{ color: '#000000' }}>
-                <tr style={{ backgroundColor: '#ffffff' }}>
+                <tr>
                   <td
                     className="py-2.5 px-2 font-normal text-[11.5px] sm:text-[12px] text-center"
                     style={{
