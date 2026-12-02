@@ -19,7 +19,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Activity, ArrowRight, BookMarked, BookOpen, BarChart3, CalendarClock, Database, GitCompareArrows, Home,
-  Image as ImageIcon, LineChart,
+  ChevronDown, ChevronRight, Image as ImageIcon, LineChart, X,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
@@ -133,84 +133,145 @@ const pageFromHash = (): PageKey => {
   return isPage(k) ? k : 'home';
 };
 
-function HomePage() {
+const groupOfModule = (k: ModuleKey) => GROUPS.find((g) => g.modules.includes(k));
+
+/** Kad aplikasi (dalam popup kumpulan) */
+function ModuleCard({ m, onPick }: { m: ModuleDef; onPick: () => void }) {
+  const Icon = m.icon;
+  return (
+    <a
+      href={`#${m.key}`}
+      onClick={onPick}
+      className="group bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all overflow-hidden flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
+      <div className={`h-1.5 bg-gradient-to-r ${m.accent}`} />
+      <div className="p-4 flex flex-col flex-1">
+        <div className="flex items-center gap-3 mb-2">
+          <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${m.accent} text-white flex items-center justify-center shadow-sm shrink-0`}>
+            <Icon className="w-4 h-4" />
+          </div>
+          <h3 className="text-base font-bold text-slate-900">{m.label}</h3>
+        </div>
+        <p className="text-xs text-slate-600 mb-3">{m.subtitle}</p>
+        <ul className="text-[11px] text-slate-500 space-y-0.5 mb-3 flex-1">
+          {m.features.map((f) => (
+            <li key={f} className="flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-slate-400 shrink-0" />
+              {f}
+            </li>
+          ))}
+        </ul>
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 group-hover:gap-2.5 transition-all">
+          Buka {m.label} <ArrowRight className="w-4 h-4" />
+        </span>
+      </div>
+    </a>
+  );
+}
+
+/** Popup senarai aplikasi bagi satu kumpulan */
+function GroupPopup({ group, onClose }: { group: GroupDef; onClose: () => void }) {
+  const GIcon = group.icon;
+  const idx = GROUPS.indexOf(group) + 1;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div
+      className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto no-print print:hidden"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="group-popup-title"
+        className="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-gradient-to-r from-blue-950 via-slate-900 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 flex items-center justify-center shrink-0">
+            <GIcon className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 id="group-popup-title" className="text-lg font-bold uppercase tracking-wide">
+              {idx}. {group.title}
+            </h2>
+            <p className="text-xs text-slate-300">{group.description}</p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Tutup"
+            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-5">
+          {group.modules.length === 0 ? (
+            <div className="rounded-xl border-2 border-dashed border-slate-300 bg-white p-10 text-center">
+              <CalendarClock className="w-9 h-9 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-500">Belum ada aplikasi</p>
+              <p className="text-xs text-slate-400 mt-1">Aplikasi {group.title} akan ditambah di sini.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {group.modules.map(moduleByKey).map((m) => (
+                <ModuleCard key={m.key} m={m} onPick={onClose} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HomePage({ onOpenGroup }: { onOpenGroup: (key: string) => void }) {
   return (
     <div className="flex-1 bg-gradient-to-b from-slate-100 to-white">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="text-center mb-10">
           <img src={logoUrl} alt="Logo MY Pasang Surut JUPEM" className="w-28 h-28 mx-auto mb-4 drop-shadow-md" />
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">MY PASANG SURUT JUPEM</h1>
           <div className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-[0.2em] mt-1">Syahmi Tides Data Pro</div>
           <p className="text-slate-600 mt-2 text-sm sm:text-base max-w-2xl mx-auto">
-            Alat pemprosesan dan penerbitan data pasang surut format SHD (JUPEM). Pilih modul untuk bermula.
+            Alat pemprosesan dan penerbitan data pasang surut format SHD (JUPEM). Pilih bahagian untuk bermula.
           </p>
         </div>
 
-        <div className="space-y-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {GROUPS.map((g, gi) => {
             const GIcon = g.icon;
+            const n = g.modules.length;
             return (
-              <section key={g.key} aria-labelledby={`grp-${g.key}`}>
-                <div className="flex items-start gap-3 mb-5 pb-3 border-b border-slate-200">
-                  <div className="w-11 h-11 rounded-xl bg-blue-950 text-cyan-300 flex items-center justify-center shrink-0 shadow-sm">
-                    <GIcon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 id={`grp-${g.key}`} className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-wide">
-                      {gi + 1}. {g.title}
-                    </h2>
-                    <p className="text-sm text-slate-500">{g.description}</p>
-                  </div>
+              <button
+                key={g.key}
+                onClick={() => onOpenGroup(g.key)}
+                className="group text-left bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 transition-all p-6 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <div className="w-14 h-14 rounded-2xl bg-blue-950 text-cyan-300 flex items-center justify-center shadow mb-4 group-hover:scale-105 transition-transform">
+                  <GIcon className="w-7 h-7" />
                 </div>
-                {g.modules.length === 0 ? (
-                  <div className="rounded-xl border-2 border-dashed border-slate-300 bg-white/60 p-8 text-center">
-                    <CalendarClock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-slate-500">Belum ada aplikasi</p>
-                    <p className="text-xs text-slate-400 mt-1">Aplikasi Buku Ramalan akan ditambah di sini.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {g.modules.map(moduleByKey).map((m) => {
-            const Icon = m.icon;
-                return (
-                  <a
-                    key={m.key}
-                    href={`#${m.key}`}
-                    className="group bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all overflow-hidden flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                  >
-                    <div className={`h-1.5 bg-gradient-to-r ${m.accent}`} />
-                    <div className="p-5 flex flex-col flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${m.accent} text-white flex items-center justify-center shadow-sm`}>
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900">{m.label}</h3>
-                      </div>
-                      <p className="text-sm text-slate-600 mb-4">{m.subtitle}</p>
-                      <ul className="text-xs text-slate-500 space-y-1 mb-5 flex-1">
-                        {m.features.map((f) => (
-                          <li key={f} className="flex items-center gap-2">
-                            <span className="w-1 h-1 rounded-full bg-slate-400 shrink-0" />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 group-hover:gap-2.5 transition-all">
-                        Buka {m.label} <ArrowRight className="w-4 h-4" />
-                      </span>
-                    </div>
-                  </a>
-                );
-                    })}
-                  </div>
-                )}
-              </section>
+                <div className="text-xs font-bold text-slate-400 mb-1">{gi + 1}</div>
+                <h2 className="text-xl font-bold text-slate-900 uppercase tracking-wide mb-2">{g.title}</h2>
+                <p className="text-sm text-slate-500 flex-1">{g.description}</p>
+                <div className="mt-5 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">
+                    {n > 0 ? `${n} aplikasi` : 'Akan datang'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 group-hover:gap-2.5 transition-all">
+                    Buka <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </button>
             );
           })}
         </div>
 
         <p className="text-center text-xs text-slate-400 mt-10">
-          Data yang dimuatkan dalam setiap modul kekal semasa anda bertukar halaman.
+          Data yang dimuatkan dalam setiap aplikasi kekal semasa anda bertukar halaman.
         </p>
       </div>
     </div>
@@ -219,15 +280,19 @@ function HomePage() {
 
 export default function App() {
   const [page, setPage] = useState<PageKey>(pageFromHash);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   // Modul Harmonik (halaman HTML berasingan) hanya dimuatkan apabila mula-mula dibuka
   const [harmonikLoaded, setHarmonikLoaded] = useState(false);
   useEffect(() => {
     if (page === 'harmonik') setHarmonikLoaded(true);
   }, [page]);
 
-  // Ikut #alamat (klik tab, pautan dari Blogger, butang Back/Forward)
+  // Ikut #alamat (klik aplikasi, pautan dari Blogger, butang Back/Forward)
   useEffect(() => {
-    const onHashChange = () => setPage(pageFromHash());
+    const onHashChange = () => {
+      setPage(pageFromHash());
+      setOpenGroup(null);
+    };
     window.addEventListener('hashchange', onHashChange);
     if (!window.location.hash) window.history.replaceState(null, '', '#home');
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -246,6 +311,10 @@ export default function App() {
         : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white'
     }`;
 
+  const currentModule = page === 'home' ? undefined : moduleByKey(page);
+  const currentGroup = currentModule ? groupOfModule(currentModule.key) : undefined;
+  const popupGroup = GROUPS.find((g) => g.key === openGroup);
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-100">
       {/* Bar navigasi (tidak dicetak) */}
@@ -262,40 +331,44 @@ export default function App() {
             </div>
           </a>
 
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <a href="#home" aria-current={page === 'home' ? 'page' : undefined} className={navBtn(page === 'home')}>
               <Home className={`w-4 h-4 ${page === 'home' ? 'text-blue-700' : 'text-slate-400'}`} />
               <span>Home</span>
             </a>
-            {GROUPS.filter((g) => g.modules.length > 0).map((g) => (
-              <React.Fragment key={g.key}>
-                <span className="w-px bg-white/15 mx-1 my-1" aria-hidden="true" />
-                <span className="self-center text-[9px] font-bold uppercase tracking-wider text-cyan-300/80 px-1 whitespace-nowrap">
-                  {g.title}
-                </span>
-                {g.modules.map(moduleByKey).map((m) => {
-              const Icon = m.icon;
-                  const active = m.key === page;
-                  return (
-                    <a
-                      key={m.key}
-                      href={`#${m.key}`}
-                      aria-current={active ? 'page' : undefined}
-                      title={m.subtitle}
-                      className={navBtn(active)}
-                    >
-                      <Icon className={`w-4 h-4 ${active ? 'text-blue-700' : 'text-slate-400'}`} />
-                      <span>{m.label}</span>
-                    </a>
-                  );
-                })}
-              </React.Fragment>
-            ))}
+            <span className="w-px h-6 bg-white/15 mx-1" aria-hidden="true" />
+            {GROUPS.map((g, gi) => {
+              const GIcon = g.icon;
+              const active = currentGroup?.key === g.key;
+              return (
+                <button
+                  key={g.key}
+                  onClick={() => setOpenGroup(g.key)}
+                  aria-haspopup="dialog"
+                  title={g.description}
+                  className={navBtn(active)}
+                >
+                  <GIcon className={`w-4 h-4 ${active ? 'text-blue-700' : 'text-slate-400'}`} />
+                  <span>{gi + 1}. {g.title}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 ${active ? 'text-slate-500' : 'text-slate-500'}`} />
+                </button>
+              );
+            })}
+            {currentModule && currentGroup && (
+              <span className="flex items-center gap-1.5 text-xs text-slate-300 ml-2 whitespace-nowrap">
+                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-slate-400">{currentGroup.title}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                <span className="font-semibold text-white">{currentModule.label}</span>
+              </span>
+            )}
           </div>
         </div>
       </nav>
 
-      {page === 'home' && <HomePage />}
+      {popupGroup && <GroupPopup group={popupGroup} onClose={() => setOpenGroup(null)} />}
+
+      {page === 'home' && <HomePage onOpenGroup={setOpenGroup} />}
 
       {/* Modul — kekal dipasang, hanya halaman aktif dipaparkan */}
       <div className="module-tcurve flex-1 flex flex-col" hidden={page !== 'tcurve'}>
