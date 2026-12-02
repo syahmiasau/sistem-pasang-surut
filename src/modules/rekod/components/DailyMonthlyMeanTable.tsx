@@ -18,7 +18,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
       {/* Portrait Document Outer Wrapper matching exact reference layout */}
       <div className="w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
         {/* Centered Bilingual Header */}
-        <div className="text-center mb-6 font-mono-tide">
+        <div className="text-center mt-4 mb-8 font-mono-tide">
           <h1 className="text-sm sm:text-[15px] font-bold uppercase text-black">
             ARAS LAUT MIN HARIAN DAN BULANAN
           </h1>
@@ -28,7 +28,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
         </div>
 
         {/* Left Station Name & Right Year */}
-        <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-2.5">
+        <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">
           <span>{settings.stationName}</span>
           <span>{settings.year}</span>
         </div>

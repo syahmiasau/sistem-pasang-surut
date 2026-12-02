@@ -188,7 +188,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
         >
           <div>
             {/* Centered Bilingual Header */}
-            <div className="text-center mb-6 font-mono-tide">
+            <div className="text-center mt-4 mb-8 font-mono-tide">
               <h2 className="text-sm sm:text-[15px] font-bold uppercase text-black">
                 ARAS LAUT MIN HARIAN DAN BULANAN
               </h2>
@@ -198,7 +198,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
             </div>
 
             {/* Left Station Name & Right Year */}
-            <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-2.5">
+            <div className="flex items-center justify-between font-mono-tide text-xs sm:text-[13px] font-bold uppercase text-black mb-3">
               <span>{settings.stationName}</span>
               <span>{settings.year}</span>
             </div>

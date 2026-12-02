@@ -266,22 +266,24 @@ function renderDailyMonthlyMeanPdfPage(
   doc.setFont('courier', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(0, 0, 0);
-  doc.text('ARAS LAUT MIN HARIAN DAN BULANAN', centerX, 15.5, { align: 'center' });
+  doc.text('ARAS LAUT MIN HARIAN DAN BULANAN', centerX, 19.0, { align: 'center' });
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59);
-  doc.text('DAILY AND MONTHLY MEAN SEA LEVELS', centerX, 20.2, { align: 'center' });
+  doc.text('DAILY AND MONTHLY MEAN SEA LEVELS', centerX, 23.7, { align: 'center' });
 
   doc.setFont('courier', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
-  doc.text(settings.stationName.toUpperCase(), colX0, 30.2);
-  doc.text(String(settings.year), colX0 + totalW, 30.2, { align: 'right' });
+  doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
+  doc.text(String(settings.year), colX0 + totalW, 34.5, { align: 'right' });
 
-  const startY = 33.5;
+  // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 19.0/23.7 mm,
+  // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~285 mm.
+  const startY = 38.0;
   const headerH = 6.9;
-  const rowH = 5.82;
+  const rowH = (285 - startY - headerH - 6.2 - 18.0) / 31;
   const totalDataH = headerH + 31 * rowH;
   const mmslH = 6.2;
   const fullTableH = totalDataH + mmslH;
@@ -304,7 +306,7 @@ function renderDailyMonthlyMeanPdfPage(
   // Rows 1..31
   for (let d = 1; d <= 31; d++) {
     const rowTopY = startY + headerH + (d - 1) * rowH;
-    const textY = rowTopY + 4.15;
+    const textY = rowTopY + rowH / 2 + 1.25; // tengah baris
 
     // Bold DAY
     doc.setFont('helvetica', 'bold');
