@@ -14,8 +14,14 @@ const MAX_STATIONS = 100;
 
 interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
 
+const LEVEL_KEYS = ['bm', 'ehw', 'mhws', 'mhwn', 'msl', 'lsd', 'mlwn', 'mlws', 'datum', 'elw', 'chart', 'zero'];
+
+/** Stesen sah: ada nama, semua 12 nilai aras ialah nombor, dan extras (jika ada) senarai ≤ 6. */
 const valid = (s: any): s is SavedStation =>
-  !!s && typeof s.name === 'string' && s.name.trim() !== '' && !!s.config && typeof s.config === 'object' && !!s.config.values;
+  !!s && typeof s.name === 'string' && s.name.trim() !== '' &&
+  !!s.config && typeof s.config === 'object' && !!s.config.values && typeof s.config.values === 'object' &&
+  LEVEL_KEYS.every((k) => Number.isFinite(Number(s.config.values[k]))) &&
+  (s.config.extras === undefined || (Array.isArray(s.config.extras) && s.config.extras.length <= 6));
 
 const sortByName = (list: SavedStation[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'ms'));
 

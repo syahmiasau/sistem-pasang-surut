@@ -82,3 +82,16 @@ test('SVG kendiri membenamkan fon; PNG diberi 300 dpi', () => {
   assert.equal(Buffer.from(out).readUInt32BE(i + 4), 11811);
   assert.equal(out.length, png.length + 21);
 });
+
+test('stesen rosak dalam fail import ditolak, bukan menyebabkan ralat', () => {
+  const st = memStore();
+  const bad = JSON.stringify({ stations: [
+    { name: 'Tiada nilai', config: { values: { msl: 2 } } },
+    { name: 'Extras salah', config: { ...DEFAULT, extras: { label: 'x' } } },
+    { name: 'Baik', config: DEFAULT },
+  ] });
+  const r = importStations(st, bad);
+  assert.equal(r.count, 1);
+  assert.deepEqual(r.list.map((s) => s.name), ['Baik']);
+  assert.throws(() => importStations(memStore(), JSON.stringify({ stations: [{ name: 'X', config: { values: {} } }] })), /Tiada stesen sah/);
+});

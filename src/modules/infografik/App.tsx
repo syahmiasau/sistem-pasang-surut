@@ -60,7 +60,7 @@ function formFromConfig(d: any): FormState {
     elw_date: d.elw_date ?? original.elw_date,
     note: d.note ?? original.note,
     names, values, fonts,
-    extras: (d.extras ?? []).map((r: any) => ({
+    extras: (Array.isArray(d.extras) ? d.extras : []).filter((r: any) => r && typeof r === 'object').slice(0, 6).map((r: any) => ({
       label: r.label ?? '',
       value: r.value === undefined || r.value === '' ? '' : Number(r.value).toFixed(3),
     })),
