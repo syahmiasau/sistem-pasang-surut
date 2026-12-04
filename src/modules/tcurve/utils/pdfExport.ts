@@ -106,7 +106,7 @@ export async function exportTideDataToPdf(
     // Blue dashed line for MSL
     if (config.showMslLine !== false) {
       doc.setDrawColor(mslRgb[0], mslRgb[1], mslRgb[2]);
-      doc.setLineWidth(0.32);
+      doc.setLineWidth(0.55);
       doc.line(82.5, legY - 0.5, 84.7, legY - 0.5);
       doc.line(85.8, legY - 0.5, 88, legY - 0.5);
       doc.setTextColor(mslRgb[0], mslRgb[1], mslRgb[2]);
@@ -340,8 +340,8 @@ function drawMonthChartOnPdf(
     const mslYPos = getY(mslValue);
     const mslRgb = hexToRgb(config.mslLineColor, [2, 132, 199]);
     doc.setDrawColor(mslRgb[0], mslRgb[1], mslRgb[2]);
-    doc.setLineWidth(0.26);
-    const dashLength = 1.4;
+    doc.setLineWidth(0.5);
+    const dashLength = 1.6;
     const gapLength = 1.0;
     let currX = leftX;
     while (currX < rightX) {

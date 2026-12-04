@@ -355,9 +355,9 @@ export const TideChartMonth: React.FC<TideChartMonthProps> = ({
               x2={margin.left + plotWidth}
               y2={mslY}
               stroke={mslColor}
-              strokeWidth="1.1"
-              strokeDasharray="5 3.5"
-              opacity="0.9"
+              strokeWidth="2"
+              strokeDasharray="6 4"
+              opacity="1"
             />
           </g>
         )}
