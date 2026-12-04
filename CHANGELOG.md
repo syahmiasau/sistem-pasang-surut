@@ -2,6 +2,19 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.2.0] — 2026-12-04
+
+### Ditambah (Infografik Aras)
+- **Isi daripada fail SHD**: MSL (purata aras laut min bulanan), EHW dan ELW berserta bulan/tahun, nota tempoh
+  cerapan dan nama stesen dikira terus daripada cerapan sejam. Pilih stesen dan julat tahun; pratonton dan pilih
+  medan sebelum dimasukkan. Tahun separa (< 180 hari) tidak dicadangkan secara lalai.
+- **Stesen tersimpan**: simpan beberapa stesen dalam pelayar, buka dengan satu klik, padam, serta eksport/import
+  senarai sebagai fail JSON untuk dipindahkan ke komputer lain.
+- **Eksport PNG** (A4, 2480×3508 piksel, 300 dpi tercatat dalam fail) dan **SVG** vektor dengan fon terbenam.
+- **Undo / Redo**: butang serta Ctrl+Z, Ctrl+Y dan Ctrl+Shift+Z (sehingga 100 langkah).
+- **Semakan susunan aras**: amaran jika susunan tidak logik (BM > EHW > MHWS > MHWN > MSL > MLWN > MLWS > ELW,
+  Chart Datum di atas MLWS, aras di bawah Zero of Tide Gauge). Rajah tetap dijana.
+
 ## [1.1.0] — 2026-12-04
 
 ### Ditambah

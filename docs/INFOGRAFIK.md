@@ -18,6 +18,39 @@ kabin, jeti, tiang, BM, telaga) ialah vektor dalam `src/modules/infografik/asset
 - **Muat turun PDF** menghasilkan A4 **vektor** (teks boleh dipilih). Cetak pada *Actual Size / 100%*
   untuk mengekalkan margin jilidan kiri 30 mm.
 
+### Isi daripada fail SHD
+
+Klik **Isi daripada fail SHD** dan pilih fail SHD JUPEM (cth. `SHD22_Langkawi.TXT`). Editor mengira:
+
+| Medan | Kaedah |
+|---|---|
+| MSL | Purata aras laut min bulanan (MMSL) bagi semua bulan yang mempunyai data dalam julat tahun dipilih |
+| EHW / ELW | Bacaan sejam tertinggi / terendah, berserta bulan dan tahun (cth. *Mei 2022*) |
+| Nota | `* Diperolehi hasil dari cerapan selama N tahun ( Y1 - Y2 ).` |
+| Tajuk | Nama stesen daripada kod SHD (pilihan, tidak ditanda secara lalai) |
+
+Pilih julat tahun (tahun dengan kurang 180 hari sah tidak dicadangkan), tanda medan yang mahu diisi, kemudian
+**Masukkan nilai**. MHWS, MHWN, MLWN, MLWS, BM, Datum dan Chart Datum memerlukan analisis harmonik atau ukur aras,
+jadi tidak diubah. Ctrl+Z membatalkan pengisian.
+
+### Stesen tersimpan
+
+Isi tetapan sesuatu stesen, taip nama (lalai = tajuk) dan klik **Simpan stesen**. Pilih stesen dalam senarai untuk
+membukanya semula. **Eksport senarai** / **Import senarai** memindahkan semua stesen sebagai satu fail JSON.
+Senarai disimpan dalam pelayar ini sahaja — eksport sebagai sandaran.
+
+### Eksport
+
+- **PDF** — A4 vektor (untuk cetakan / buku).
+- **PNG** — A4 2480 × 3508 piksel, 300 dpi (untuk Word, slaid, media sosial).
+- **SVG** — vektor dengan fon terbenam (untuk Illustrator / Inkscape).
+
+### Undo, Redo dan semakan aras
+
+Ctrl+Z / Ctrl+Y (atau Ctrl+Shift+Z) dan butang **Undo** / **Redo** membatalkan atau mengulang perubahan
+(taipan berturut-turut digabungkan). Jika susunan aras kelihatan tidak logik — contohnya MHWS lebih rendah
+daripada MHWN — kotak amaran kuning dipaparkan. Ia hanya amaran; rajah tetap dijana.
+
 ### Fon
 
 Rajah menggunakan Calibri. Jika Calibri dipasang pada komputer, PDF akan membenamkannya
@@ -77,6 +110,9 @@ sama selepas pembundaran kepada tiga tempat perpuluhan.
 
 - `engine.ts` — pengesahan tetapan, susunan aras, penjanaan SVG (tulen, tiada DOM; diuji dalam Node).
 - `engine.test.ts` — ujian; nilai rujukan dijana daripada `engine.js` asal Editor v4.
+- `shdLevels.ts` — ringkasan MSL / EHW / ELW daripada fail SHD (guna parser modul M TABLE).
+- `stations.ts` — senarai stesen tersimpan (localStorage), eksport/import.
+- `features.test.ts` — ujian SHD, stesen, semakan aras dan eksport.
 - `App.tsx` — borang, pratonton, seret tajuk, skrin penuh, PDF dan API `TideEditor`.
 - `assets/scene.svg` — grafik latar vektor (lapisan `sea-bands`, `well-water`, `reference-layer`,
   `title-layer`, `note-layer` diisi oleh enjin).
