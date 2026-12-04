@@ -423,8 +423,9 @@ export default function InfografikApp() {
     catch (e: any) { return { error: e?.message || 'Ralat SHD.' } as const; }
   }, [shd]);
   const applyShd = () => {
-    if (!shd || !shdSummary || !('ok' in shdSummary)) return;
-    const s = shdSummary.ok, a = shd.apply;
+    const s = shdSummary && 'ok' in shdSummary ? shdSummary.ok : undefined;
+    if (!shd || !s) return;
+    const a = shd.apply;
     setForm((f) => ({
       ...f,
       title: a.title ? s.stationName : f.title,
@@ -672,6 +673,7 @@ export default function InfografikApp() {
               {shdSummary && 'error' in shdSummary && <p className="text-rose-700 font-semibold">{shdSummary.error}</p>}
               {shdSummary && 'ok' in shdSummary && (() => {
                 const s = shdSummary.ok;
+                if (!s) return null;
                 const rows: [ShdApplyKey, string, string][] = [
                   ['msl', `MSL ${s.msl.toFixed(3)} m`, `kini ${form.values.msl} m · purata ${s.monthCount} bulan`],
                   ['ehw', `EHW ${s.ehw.value.toFixed(3)} m (${s.ehw.label})`, `kini ${form.values.ehw} m (${form.ehw_date})`],
