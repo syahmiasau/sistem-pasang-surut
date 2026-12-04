@@ -1,21 +1,25 @@
 /**
- * Modul Editor Infografik Aras Pasang Surut (v3 — seret tajuk)
- * Port pelayar daripada Editor_Infografik_Langkawi (Python). Tidak memerlukan Python
- * atau pelayan — rajah dijana terus dalam pelayar dan dieksport sebagai PDF A4.
+ * Modul Editor Infografik Aras Pasang Surut (v4 · Calibri)
+ * Port pelayar daripada Editor_Infografik v4: grafik latar vektor (scene.svg), seret tajuk,
+ * skrin penuh dan API integrasi `window.TideEditor`. Tidak memerlukan Python atau pelayan —
+ * rajah dijana terus dalam pelayar dan dieksport sebagai PDF A4 vektor.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Download, FileJson, FolderOpen, Image as ImageIcon, Info, Move, Plus, Printer, RotateCcw, Trash2, Undo2,
+  Download, FileJson, FolderOpen, Image as ImageIcon, Info, Maximize2, Minimize2, Move, Plus, Printer, RotateCcw, Trash2, Undo2,
 } from 'lucide-react';
 import {
-  DEFAULT, FONT_FAMILY, FONT_LIMITS, FontKey, KEYS, LevelKey, PAGE_H, PAGE_W, renderSvg, RenderResult,
+  DEFAULT, FONT_FAMILY, FONT_LIMITS, FontKey, KEYS, LevelKey, normalise, PAGE_H, PAGE_W, renderSvg, RenderResult,
 } from './engine.ts';
 // Carlito = klon Calibri berlesen terbuka (OFL) dengan lebar huruf yang sama.
 import carlitoUrl from './assets/Carlito-Regular.ttf?url';
-import cityUrl from './assets/city.png?url';
+import sceneSvg from './assets/scene.svg?raw';
 
-const STORAGE_KEY = 'tide-editor-v1';
+const STORAGE_KEY = 'tide-editor-calibri-v4';
+const LEGACY_STORAGE_KEYS = ['tide-editor-v1'];
+const PREVIEW_ID = 'ifg-pv-';
+const PRINT_ID = 'ifg-pr-';
 const MM = 72 / 25.4;
 
 const LEVEL_LABELS = ['Bench Mark (BM)', 'EHW', 'MHWS', 'MHWN', 'MSL*', 'LSD', 'MLWN', 'MLWS', 'Datum Level', 'ELW', 'Chart Datum (TLDM)', 'Zero of Tide Gauge'];
@@ -95,8 +99,10 @@ function configFromForm(s: FormState) {
 
 function loadInitial(): FormState {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved && KEYS.every((k) => Number.isFinite(saved.values?.[k]))) return formFromConfig(saved);
+    for (const key of [STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
+      const saved = JSON.parse(window.localStorage.getItem(key) || 'null');
+      if (saved && KEYS.every((k) => Number.isFinite(saved.values?.[k]))) return formFromConfig(saved);
+    }
   } catch { /* abaikan */ }
   return formFromConfig(DEFAULT);
 }
@@ -168,7 +174,7 @@ export default function InfografikApp() {
   const result = useMemo(() => {
     try {
       const d = configFromForm({ ...form, offset: offsetDuringDrag });
-      return { ok: renderSvg(d, cityUrl) } as const;
+      return { ok: renderSvg(d, sceneSvg, { idPrefix: PREVIEW_ID }) } as const;
     } catch (e: any) {
       return { error: e?.message || 'Ralat tidak diketahui.' } as const;
     }
@@ -248,11 +254,11 @@ export default function InfografikApp() {
     try {
       const d = configFromForm(form);
       const localCalibri = await localCalibriBase64();
-      const [{ jsPDF }, { svg2pdf }, cityData, fontB64] = await Promise.all([
-        import('jspdf'), import('svg2pdf.js'), toDataUrl(cityUrl),
+      const [{ jsPDF }, { svg2pdf }, fontB64] = await Promise.all([
+        import('jspdf'), import('svg2pdf.js'),
         localCalibri ? Promise.resolve(localCalibri) : toDataUrl(carlitoUrl).then((u) => u.split(',')[1]),
       ]);
-      const r = renderSvg(d, cityData);
+      const r = renderSvg(d, sceneSvg, { idPrefix: 'ifg-pdf-' });
       host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;';
       host.innerHTML = r.svg;
@@ -307,6 +313,81 @@ export default function InfografikApp() {
     if (window.confirm('Kembalikan semua tajuk, fon dan nilai kepada tetapan asal?')) setForm(formFromConfig(DEFAULT));
   };
 
+  // ----- Skrin penuh pratonton (Esc atau ikon untuk keluar) -----
+  const previewRef = useRef<HTMLElement>(null);
+  const [full, setFull] = useState(false);
+  const toggleFull = async () => {
+    if (full) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch { /* abaikan */ } }
+      setFull(false);
+      return;
+    }
+    setFull(true);
+    // Paparan tindih penuh tetingkap kekal berfungsi jika pelayar menolak skrin penuh asli.
+    try { await previewRef.current?.requestFullscreen?.(); } catch { /* abaikan */ }
+  };
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
+    const onFs = () => { if (!document.fullscreenElement) setFull(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFs);
+    };
+  }, [full]);
+
+  // ----- API integrasi window.TideEditor (serasi dengan Editor v4) -----
+  const latest = useRef({ result, downloadPdf });
+  latest.current = { result, downloadPdf };
+  const readyRef = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
+  if (!readyRef.current) {
+    let resolve!: () => void;
+    const promise = new Promise<void>((r) => { resolve = r; });
+    readyRef.current = { promise, resolve };
+  }
+  useEffect(() => {
+    if (!('ok' in result) || !result.ok || dragDelta) return;
+    readyRef.current!.resolve();
+    window.dispatchEvent(new CustomEvent('tide-editor:change', { detail: structuredClone(result.ok.config) }));
+  }, [result]);
+  useEffect(() => {
+    const ready = readyRef.current!.promise;
+    const current = () => {
+      const r = latest.current.result;
+      if ('ok' in r && r.ok) return r.ok;
+      throw new Error(('error' in r && r.error) || 'Pratonton belum sah.');
+    };
+    const api = {
+      version: '4.0.0-calibri',
+      ready,
+      async getConfig() { await ready; return structuredClone(current().config); },
+      async setConfig(input: any = {}) {
+        await ready;
+        const base: any = structuredClone(DEFAULT);
+        const merged = {
+          ...base, ...input,
+          values: { ...base.values, ...input.values },
+          level_names: { ...base.level_names, ...input.level_names },
+          fonts: { ...base.fonts, ...input.fonts },
+          title_offset: { ...base.title_offset, ...input.title_offset },
+        };
+        renderSvg(merged, sceneSvg); // sahkan dahulu — lempar ralat jika data tidak sah
+        setForm(formFromConfig(merged));
+        return structuredClone(normalise(merged));
+      },
+      async reset() { await ready; setForm(formFromConfig(DEFAULT)); },
+      async getSvg() { await ready; return current().svg.split(PREVIEW_ID).join(''); },
+      async downloadPdf() { await ready; return latest.current.downloadPdf(); },
+    };
+    (window as any).TideEditor = api;
+    return () => { if ((window as any).TideEditor === api) delete (window as any).TideEditor; };
+  }, []);
+
   const titleBox = view
     ? (() => {
         const r = view.title.rect;
@@ -326,7 +407,7 @@ export default function InfografikApp() {
     <div className="infografik-root min-h-screen bg-[#edf2f3] text-[#173b49]">
       <header className="infografik-noprint bg-white border-b border-slate-200 px-4 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2"><ImageIcon className="w-5 h-5 text-cyan-700" />Editor Infografik Aras Laut</h1>
+          <h1 className="text-xl font-bold flex items-center gap-2"><ImageIcon className="w-5 h-5 text-cyan-700" />Editor Infografik Aras Laut · Calibri</h1>
           <p className="text-xs text-slate-500 mt-0.5">Tukar tajuk dan nilai. Grafik, warna dan margin jilidan kekal.</p>
         </div>
         <p className="text-xs text-slate-500">A4 potret · Margin kiri 30 mm · Kanan min. 7 mm</p>
@@ -435,7 +516,10 @@ export default function InfografikApp() {
         </section>
 
         {/* ---------------- Pratonton ---------------- */}
-        <section className="lg:sticky lg:top-4 self-start">
+        <section
+          ref={previewRef}
+          className={full ? 'fixed inset-0 z-[1000] bg-[#edf2f3] p-5 flex flex-col overflow-hidden' : 'lg:sticky lg:top-4 self-start'}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-sm">
             <strong>Pratonton interaktif</strong>
             <div className="flex flex-wrap gap-2">
@@ -462,9 +546,17 @@ export default function InfografikApp() {
           <p className="text-xs text-slate-600 mb-2 flex items-center gap-1">
             <Move className="w-3.5 h-3.5" /> Seret kumpulan tajuk pada halaman untuk mengalihkannya. Kekunci anak panah juga boleh digunakan (Shift = lebih jauh).
           </p>
-          <div className="lg:h-[calc(100vh-190px)] min-h-[600px] overflow-auto border border-slate-300 rounded-lg bg-[#e5ebed] p-2.5">
+          <div className={`relative ${full ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
+          <button
+            type="button" onClick={toggleFull} aria-pressed={full}
+            aria-label={full ? 'Keluar skrin penuh' : 'Skrin penuh'} title={full ? 'Keluar skrin penuh (Esc)' : 'Skrin penuh'}
+            className="absolute top-3 right-6 z-20 w-10 h-10 grid place-items-center rounded-md border border-slate-300 bg-white/95 text-[#215d73] shadow hover:bg-[#edf6f8] focus-visible:outline-2 focus-visible:outline-[#277b9b]"
+          >
+            {full ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+          </button>
+          <div className={`${full ? 'flex-1 min-h-0' : 'lg:h-[calc(100vh-190px)] min-h-[600px]'} overflow-auto border border-slate-300 rounded-lg bg-[#e5ebed] p-2.5`}>
             {view && (
-              <div ref={paperRef} className={`relative w-full shadow-md ${valid ? '' : 'opacity-50'}`} style={{ lineHeight: 0 }}>
+              <div ref={paperRef} className={`relative w-full shadow-md ${full ? 'max-w-[1050px] mx-auto' : ''} ${valid ? '' : 'opacity-50'}`} style={{ lineHeight: 0 }}>
                 <div className="w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:block" dangerouslySetInnerHTML={{ __html: view.svg }} />
                 {titleBox && (
                   <button
@@ -483,12 +575,13 @@ export default function InfografikApp() {
               </div>
             )}
           </div>
+          </div>
           <p className="text-[11px] text-slate-500 mt-2">Cetak pada Actual Size / 100% untuk mengekalkan margin jilidan. Kedudukan tajuk turut disimpan dalam tetapan.</p>
         </section>
       </main>
 
       {/* Salinan untuk cetakan sahaja */}
-      {view && <div className="infografik-print-page" aria-hidden="true" dangerouslySetInnerHTML={{ __html: view.svg }} />}
+      {view && <div className="infografik-print-page" aria-hidden="true" dangerouslySetInnerHTML={{ __html: view.svg.split(PREVIEW_ID).join(PRINT_ID) }} />}
     </div>
   );
 }

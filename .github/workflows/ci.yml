@@ -1,0 +1,32 @@
+name: CI
+
+# Semak setiap Pull Request dan push ke cabang selain main:
+# ujian unit, semakan jenis TypeScript dan binaan pengeluaran.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Ujian unit
+        run: npm test
+      - name: Semakan jenis TypeScript
+        run: npm run typecheck
+      - name: Binaan
+        run: npm run build

@@ -3,8 +3,8 @@
  * Standard format used by JUPEM and tidal observation stations in Malaysia.
  */
 
-import { DayRecord, MonthSummary, ParsedShdResult, YearDataset } from '../types/tide';
-import { getStationName, MALAY_MONTH_NAMES, ENGLISH_MONTH_NAMES } from './tideStations';
+import type { DayRecord, MonthSummary, ParsedShdResult, YearDataset } from '../types/tide.ts';
+import { getStationName, MALAY_MONTH_NAMES, ENGLISH_MONTH_NAMES } from './tideStations.ts';
 
 export interface ParserOptions {
   customStationName?: string;
