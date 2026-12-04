@@ -346,7 +346,19 @@ export const TideChartMonth: React.FC<TideChartMonthProps> = ({
           );
         })}
 
-        {/* Line Center MSL (Mean Sea Level) — Dashed Blue Reference Line across full width */}
+        {/* Smooth Continuous Tidal Curve (Excludes 0 cm readings) */}
+        {pathD && (
+          <path
+            d={pathD}
+            fill="none"
+            stroke={config.lineColor || '#dc2626'}
+            strokeWidth={config.lineWidth || 1.3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* Line Center MSL (Mean Sea Level) — Dashed Blue Reference Line across full width, dilukis di atas lengkung supaya tidak terlindung */}
         {showMsl && mslY !== null && (
           <g className="msl-center-line">
             <line
@@ -360,18 +372,6 @@ export const TideChartMonth: React.FC<TideChartMonthProps> = ({
               opacity="1"
             />
           </g>
-        )}
-
-        {/* Smooth Continuous Tidal Curve (Excludes 0 cm readings) */}
-        {pathD && (
-          <path
-            d={pathD}
-            fill="none"
-            stroke={config.lineColor || '#dc2626'}
-            strokeWidth={config.lineWidth || 1.3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
         )}
       </svg>
     </div>

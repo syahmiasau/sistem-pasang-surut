@@ -336,21 +336,6 @@ function drawMonthChartOnPdf(
     }
   }
 
-  if (config.showMslLine !== false && mslValue !== null && mslValue >= yMin && mslValue <= yMax) {
-    const mslYPos = getY(mslValue);
-    const mslRgb = hexToRgb(config.mslLineColor, [2, 132, 199]);
-    doc.setDrawColor(mslRgb[0], mslRgb[1], mslRgb[2]);
-    doc.setLineWidth(0.5);
-    const dashLength = 1.6;
-    const gapLength = 1.0;
-    let currX = leftX;
-    while (currX < rightX) {
-      const nextX = Math.min(currX + dashLength, rightX);
-      doc.line(currX, mslYPos, nextX, mslYPos);
-      currX = nextX + gapLength;
-    }
-  }
-
   // Smooth Continuous Tidal Curve using Catmull-Rom cubic Bezier segments
   const tideRgb = hexToRgb(config.lineColor, [220, 38, 38]);
   doc.setDrawColor(tideRgb[0], tideRgb[1], tideRgb[2]);
@@ -406,4 +391,20 @@ function drawMonthChartOnPdf(
     }
     doc.stroke();
   });
+
+  // Garisan MSL dilukis selepas lengkung supaya tidak terlindung oleh garisan merah
+  if (config.showMslLine !== false && mslValue !== null && mslValue >= yMin && mslValue <= yMax) {
+    const mslYPos = getY(mslValue);
+    const mslRgb = hexToRgb(config.mslLineColor, [2, 132, 199]);
+    doc.setDrawColor(mslRgb[0], mslRgb[1], mslRgb[2]);
+    doc.setLineWidth(0.5);
+    const dashLength = 1.6;
+    const gapLength = 1.0;
+    let currX = leftX;
+    while (currX < rightX) {
+      const nextX = Math.min(currX + dashLength, rightX);
+      doc.line(currX, mslYPos, nextX, mslYPos);
+      currX = nextX + gapLength;
+    }
+  }
 }
