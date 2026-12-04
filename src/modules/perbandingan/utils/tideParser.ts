@@ -1130,7 +1130,7 @@ export function validateShdFormat(text: string, existingPoints?: TidePoint[]): S
     }
 
     // 3. Stated Sum check
-    const actualSum = b.readings.reduce((acc, v) => acc + (v ?? 0), 0);
+    const actualSum = b.readings.reduce<number>((acc, v) => acc + (v ?? 0), 0);
     if (b.statedSum !== null) {
       if (b.statedSum !== actualSum) {
         sumMismatchDaysCount++;

@@ -1,5 +1,8 @@
 # MY PASANG SURUT JUPEM
 
+[![CI](https://github.com/syahmiasau/sistem-pasang-surut/actions/workflows/ci.yml/badge.svg)](https://github.com/syahmiasau/sistem-pasang-surut/actions/workflows/ci.yml)
+[![Deploy](https://github.com/syahmiasau/sistem-pasang-surut/actions/workflows/deploy.yml/badge.svg)](https://github.com/syahmiasau/sistem-pasang-surut/actions/workflows/deploy.yml)
+
 **Syahmi Tides Data Pro**
 
 Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format **SHD** (JUPEM):
@@ -9,7 +12,7 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 | **T CURVE** | Penjana graf pasang surut bulanan, fasa bulan, laporan tahunan, ringkasan aras laut min (MSL), direktori stesen |
 | **M TABLE** | Jadual ketinggian sejam (Table of Hourly Heights), aras laut min harian & bulanan, hidrograf, pratonton buku & PDF, pengurusan berbilang stesen |
 | **Analisis Aras Laut** | Pembukuan aras laut: tertinggi, terendah, min bulanan & tahunan, graf variasi bulanan, penyunting data, eksport PDF/CSV |
-| **Infografik Aras** | Editor rajah aras pasang surut A4 (BM, EHW, MHWS … Zero of Tide Gauge): tukar nilai/nama/fon, tambah aras, seret tajuk, eksport PDF (fon Calibri), simpan/buka tetapan JSON |
+| **Infografik Aras** | Editor rajah aras pasang surut A4 v4 · Calibri (grafik vektor): tukar nilai/nama/fon, tambah aras, seret tajuk, skrin penuh, PDF vektor, simpan/buka tetapan JSON, API `window.TideEditor` — lihat [docs/INFOGRAFIK.md](docs/INFOGRAFIK.md) |
 | **Analisis Harmonik** | Pembukuan pemalar harmonik daripada fail .rpt (Totis): H (cm), fasa κ & g, halaman Aras Air / Datum, PDF buku (Calibri, margin jilid boleh laras) & CSV |
 | **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
 
@@ -24,6 +27,8 @@ Perlu [Node.js](https://nodejs.org) 20 atau lebih baharu.
 npm install
 npm run dev        # buka http://localhost:3000
 npm run build      # hasil binaan dalam folder dist/
+npm test           # ujian unit
+npm run check      # semakan jenis + ujian + binaan (sama seperti CI)
 ```
 
 ### Laporan AI Gemini (pilihan)
@@ -80,14 +85,26 @@ src/
     rekod/                # M TABLE
     analisis/             # Analisis Aras Laut
     perbandingan/         # Cerapan vs Ramalan
-    infografik/           # Editor Infografik Aras (port pelayar daripada versi Python)
+    infografik/           # Editor Infografik Aras v4 (enjin SVG vektor + scene.svg)
 public/harmonik/index.html  # Pembukuan Analisis Harmonik (halaman kendiri, dipaparkan dalam tab)
 server.ts                 # pelayan pilihan untuk laporan AI Gemini
 public/assets/SHD22_Langkawi.TXT   # data contoh Pulau Langkawi 2022
 ```
 
-## Ujian
+## Ujian & kawalan mutu
 
 ```bash
-node --experimental-strip-types --test src/modules/rekod/utils/shdParser.test.ts src/modules/infografik/engine.test.ts
+npm test             # semua fail src/**/*.test.ts (Node 22, --experimental-strip-types)
+npm run typecheck    # tsc --noEmit
 ```
+
+Setiap Pull Request disemak secara automatik oleh GitHub Actions (`.github/workflows/ci.yml`):
+ujian unit, semakan jenis dan binaan. Penerbitan ke GitHub Pages hanya berlaku selepas ujian lulus.
+
+## Aliran kerja pembangunan
+
+1. Cipta cabang baharu daripada `main` (cth. `git checkout -b ciri-baharu`).
+2. Buat perubahan, jalankan `npm run check`.
+3. Push dan buka Pull Request — CI mesti lulus sebelum digabungkan ke `main`.
+4. Gabungan ke `main` menerbitkan versi baharu ke GitHub Pages secara automatik.
+5. Catat perubahan dalam [CHANGELOG.md](CHANGELOG.md) dan naikkan `version` dalam `package.json`.
