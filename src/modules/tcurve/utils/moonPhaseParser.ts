@@ -168,7 +168,7 @@ export function parseMoonPhasesCsv(csvText: string): MoonPhaseImportSummary {
       let dateCell = '';
       let timeCell = '';
 
-      cells.forEach(c => {
+      for (const c of cells) {
         const p = identifyPhaseFromHeader(c);
         if (p) foundPhase = p;
         else if (c.match(/\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/) || c.match(/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/)) {
@@ -176,7 +176,7 @@ export function parseMoonPhasesCsv(csvText: string): MoonPhaseImportSummary {
         } else if (c.match(/\d{1,2}:\d{1,2}/)) {
           timeCell = c;
         }
-      });
+      }
 
       if (foundPhase && dateCell) {
         const combo = timeCell ? `${dateCell} (${timeCell})` : dateCell;

@@ -533,7 +533,7 @@ function formatToJupemText(points: TidePoint[]): string {
     dayPoints.forEach(p => {
       output += `${p.val}\n`;
     });
-    const sum = dayPoints.reduce((acc, p) => acc + p.val, 0);
+    const sum = dayPoints.reduce((acc, p) => acc + (p.val ?? 0), 0);
     const avg = sum / 24;
     output += `${sum},${avg.toFixed(3)}`;
     if (idx < sortedKeys.length - 1) {

@@ -764,6 +764,14 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     const startVal = updatedPoints[startIdx].val;
     const endVal = updatedPoints[endIdx].val;
     const steps = endIdx - startIdx;
+    if (startVal === null || endVal === null) {
+      notify(lang === 'ms'
+        ? 'Titik mula atau akhir interpolasi tiada data cerapan. Pilih jam yang mempunyai nilai.'
+        : 'The interpolation start or end point has no observation. Choose hours that have values.',
+        'error'
+      );
+      return;
+    }
 
     for (let i = startIdx + 1; i < endIdx; i++) {
       const fraction = (i - startIdx) / steps;
@@ -798,9 +806,11 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     const updatedPoints = JSON.parse(JSON.stringify(points)) as TidePoint[];
     spikeIndices.forEach(idx => {
       // Check boundaries
-      if (idx > 0 && idx < updatedPoints.length - 1) {
+      const before = updatedPoints[idx - 1]?.val ?? null;
+      const after = updatedPoints[idx + 1]?.val ?? null;
+      if (before !== null && after !== null) {
         // Replace with average of neighbors
-        updatedPoints[idx].val = Math.round((updatedPoints[idx - 1].val + updatedPoints[idx + 1].val) / 2);
+        updatedPoints[idx].val = Math.round((before + after) / 2);
       }
     });
 
@@ -823,6 +833,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       const prev = updatedChartPoints[i - 1].val;
       const curr = updatedChartPoints[i].val;
       const next = updatedChartPoints[i + 1].val;
+      if (prev === null || curr === null || next === null) continue;
 
       const diffPrev = curr - prev;
       const diffNext = curr - next;
@@ -864,7 +875,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
 
     const updatedPoints = points.map(p => ({
       ...p,
-      val: Math.max(0, Math.min(500, p.val + offsetValue))
+      val: p.val === null ? null : Math.max(0, Math.min(500, p.val + offsetValue))
     }));
 
     updateDataState(
@@ -914,13 +925,13 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
 
     const updatedPoints = points.map(p => {
       if (type === 'ob') {
-        const isSuspect = p.val < 0 || p.val === null || p.val === undefined || isNaN(p.val);
+        const isSuspect = p.val === null || p.val === undefined || p.val < 0 || isNaN(p.val);
         return {
           ...p,
           val: isSuspect ? 0 : p.val
         };
       } else {
-        const isSuspect = p.predVal < 0 || p.predVal === null || p.predVal === undefined || isNaN(p.predVal);
+        const isSuspect = p.predVal === null || p.predVal === undefined || p.predVal < 0 || isNaN(p.predVal);
         return {
           ...p,
           predVal: isSuspect ? 0 : p.predVal
@@ -1035,11 +1046,13 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   let monthlyMSL = 0;
 
   if (currentMonthPoints.length > 0) {
-    const vals = currentMonthPoints.map(p => p.val);
+    // Abaikan jam tanpa cerapan (null) supaya min bulanan tidak ditarik ke bawah
+    const vals = currentMonthPoints.map(p => p.val).filter((v): v is number => v !== null);
     const sum = vals.reduce((a, b) => a + b, 0);
-    monthlyMSL = Math.round(sum / currentMonthPoints.length);
+    monthlyMSL = vals.length > 0 ? Math.round(sum / vals.length) : 0;
 
     currentMonthPoints.forEach(p => {
+      if (p.val === null) return;
       if (p.val > maxTideVal) {
         maxTideVal = p.val;
         maxTideDay = `H${p.d}`;
