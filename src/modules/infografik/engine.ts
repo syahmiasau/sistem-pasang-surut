@@ -370,3 +370,89 @@ export function renderSvg(data: any, scene: string, options: RenderOptions = {})
     positions: Object.fromEntries(all.map((k) => [k, Math.round(pos[k] * 100) / 100])),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Semakan susunan aras (amaran sahaja — rajah tetap dijana)
+// ---------------------------------------------------------------------------
+
+/** Susunan lazim dari atas ke bawah bagi aras utama. */
+const EXPECTED_ORDER: LevelKey[] = ['bm', 'ehw', 'mhws', 'mhwn', 'msl', 'mlwn', 'mlws', 'elw'];
+
+/**
+ * Pulangkan senarai amaran jika susunan aras kelihatan tidak logik
+ * (cth. MHWS lebih rendah daripada MSL). Tidak menghalang penjanaan rajah.
+ */
+export function checkLevels(cfg: { values: Record<LevelKey, number>; level_names?: Partial<Record<LevelKey, string>> }): string[] {
+  const v = cfg.values;
+  const name = (k: LevelKey) => (cfg.level_names?.[k] || DEFAULT.level_names[k]).replace(/\*+$/, '');
+  const m = (k: LevelKey) => `${Number(v[k]).toFixed(3)} m`;
+  const out: string[] = [];
+  if (KEYS.some((k) => !Number.isFinite(v[k]))) return out;
+  for (let i = 0; i < EXPECTED_ORDER.length - 1; i++) {
+    const hi = EXPECTED_ORDER[i], lo = EXPECTED_ORDER[i + 1];
+    if (v[hi] <= v[lo]) out.push(`${name(hi)} (${m(hi)}) sepatutnya lebih tinggi daripada ${name(lo)} (${m(lo)}).`);
+  }
+  if (v.chart > v.mlws) out.push(`${name('chart')} (${m('chart')}) lazimnya di bawah ${name('mlws')} (${m('mlws')}).`);
+  for (const k of KEYS) {
+    if (k !== 'zero' && v[k] < v.zero) out.push(`${name(k)} (${m(k)}) berada di bawah ${name('zero')}.`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Eksport
+// ---------------------------------------------------------------------------
+
+/** SVG kendiri: benamkan fon (base64 TTF) supaya paparan sama di mana-mana aplikasi. */
+export function standaloneSvg(svg: string, fontBase64: string): string {
+  const style = `<style>@font-face{font-family:${FONT_FAMILY};src:url(data:font/ttf;base64,${fontBase64}) format('truetype')}</style>`;
+  const withNs = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  const out = withNs.includes('<defs>') ? withNs.replace('<defs>', `<defs>${style}`) : withNs.replace(/<svg[^>]*>/, (t) => `${t}<defs>${style}</defs>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${out}`;
+}
+
+/** Saiz piksel A4 pada DPI tertentu. */
+export const a4Pixels = (dpi: number) => ({ width: Math.round((210 / 25.4) * dpi), height: Math.round((297 / 25.4) * dpi) });
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** Tambah/ganti ketulan pHYs dalam PNG supaya DPI dicatat (cth. 300 dpi untuk cetakan). */
+export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array {
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (png.length < 33 || sig.some((b, i) => png[i] !== b)) throw new Error('Bukan fail PNG.');
+  const ppm = Math.round(dpi / 0.0254);
+  const chunk = new Uint8Array(21);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  // Buang pHYs sedia ada, sisipkan selepas IHDR (8 + 25 bait)
+  const parts: Uint8Array[] = [png.subarray(0, 33), chunk];
+  let i = 33;
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  while (i < png.length) {
+    const len = view.getUint32(i);
+    const type = String.fromCharCode(...png.subarray(i + 4, i + 8));
+    const end = i + 12 + len;
+    if (type !== 'pHYs') parts.push(png.subarray(i, end));
+    i = end;
+  }
+  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
