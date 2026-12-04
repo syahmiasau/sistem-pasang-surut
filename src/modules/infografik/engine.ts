@@ -430,7 +430,7 @@ function crc32(bytes: Uint8Array): number {
 }
 
 /** Tambah/ganti ketulan pHYs dalam PNG supaya DPI dicatat (cth. 300 dpi untuk cetakan). */
-export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array {
+export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array<ArrayBuffer> {
   const sig = [137, 80, 78, 71, 13, 10, 26, 10];
   if (png.length < 33 || sig.some((b, i) => png[i] !== b)) throw new Error('Bukan fail PNG.');
   const ppm = Math.round(dpi / 0.0254);
