@@ -255,7 +255,7 @@ export const YearlyTideReport: React.FC<YearlyTideReportProps> = ({
                   {config.showMslLine !== false && (
                     <span className="flex items-center gap-1.5">
                       <span
-                        className="w-6 h-0 inline-block border-t-[1.5px] border-dashed"
+                        className="w-6 h-0 inline-block border-t-[2.5px] border-dashed"
                         style={{ borderColor: config.mslLineColor || '#0284c7' }}
                       ></span>
                       <span style={{ color: config.mslLineColor || '#0284c7' }}>MSL</span>
