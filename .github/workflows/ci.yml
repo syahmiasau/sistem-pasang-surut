@@ -30,3 +30,9 @@ jobs:
         run: npm run typecheck
       - name: Binaan
         run: npm run build
+      - name: Simpan hasil binaan
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 14
