@@ -233,7 +233,7 @@ export const TidalHydrograph: React.FC<TidalHydrographProps> = ({
                     textAnchor="end"
                     fontSize="10"
                     fill="#64748b"
-                    fontFamily="monospace"
+                    fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif"
                   >
                     {Math.round(val)}
                   </text>
@@ -260,7 +260,7 @@ export const TidalHydrograph: React.FC<TidalHydrographProps> = ({
                     textAnchor="middle"
                     fontSize="10"
                     fill="#64748b"
-                    fontFamily="monospace"
+                    fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif"
                   >
                     {h}
                   </text>
@@ -344,7 +344,7 @@ export const TidalHydrograph: React.FC<TidalHydrographProps> = ({
                       fontSize="9"
                       fontWeight="bold"
                       fill={isHigh ? '#be123c' : '#0f766e'}
-                      fontFamily="monospace"
+                      fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif"
                     >
                       {val}
                     </text>

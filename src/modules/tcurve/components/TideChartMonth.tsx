@@ -144,7 +144,7 @@ export const TideChartMonth: React.FC<TideChartMonthProps> = ({
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto"
-        style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}
+        style={{ fontFamily: "'ReportCalibri', Calibri, Carlito, sans-serif" }}
       >
         {/* Title / Month & Year positioned cleanly above moon icons */}
         <text

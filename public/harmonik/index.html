@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pembukuan Analisis Harmonik — MY PASANG SURUT JUPEM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: formal, precise, a hydrographic office tool.
    IDEA: the printed harmonic-analysis record page itself, ready to bind.
@@ -15,21 +13,21 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f5,#0d1416);--panel:light-dark(#fff,#142023);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b6266,#9aa8aa);--rule:light-dark(#dde1e2,#26363a);--teal:light-dark(#0b5d63,#5fc1c7);--tealbg:light-dark(#e5f0f0,#16302f);--warn:light-dark(#8a4b00,#f0b86a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Calibri,PdfCal,Carlito,sans-serif;overflow-x:clip}
 header{padding:22px max(4vw,16px) 16px;border-bottom:1px solid var(--rule);background:var(--panel);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-h1{font:700 clamp(24px,3vw,34px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0;text-wrap:balance}
+h1{font:700 clamp(24px,3vw,34px)/1.05 Calibri,PdfCal,Carlito,sans-serif;margin:0;text-wrap:balance}
 header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#08191a);cursor:pointer}
+button,.btn{font:600 15px Calibri,PdfCal,Carlito,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#08191a);cursor:pointer}
 button.ghost,.btn.ghost{background:transparent;color:var(--teal)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
 main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;padding:24px max(4vw,16px);max-width:1400px;margin:auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;margin-bottom:16px}
-.card h2{font:600 16px Inter,sans-serif;margin:0 0 12px}
+.card h2{font:600 16px Calibri,PdfCal,Carlito,sans-serif;margin:0 0 12px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-input,select{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+input,select{width:100%;font:16px Calibri,PdfCal,Carlito,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink);margin:12px 0 0}
@@ -213,7 +211,7 @@ function f1(v){if(v==null||isNaN(v))return'—';return v.toFixed(1)}
 function fdeg(v){if(v==null||isNaN(v))return'—';var x=Math.round(mod360(v)*10)/10;if(x>=360)x-=360;return x.toFixed(1)}
 
 /* page layout in mm on A4; returns draw ops shared by SVG preview and PDF */
-function T(x,y,t,f,s,pt,a){return{x:x,y:y,t:t,f:f,s:s,pt:pt,a:a||'left'}}
+function T(x,y,t,f,s,pt,a){return{x:x,y:y,t:t,f:'calibri',s:s,pt:pt,a:a||'left'}} /* semua teks dokumen guna Calibri */
 function layoutMain(r,f,cfg,page){
   var o=[],H=harmonics(r,f,cfg).rows,tz=(+cfg.tzH||0)+'h '+(+cfg.tzM||0)+' m '+cfg.tzD;
   o.push(T(105,30,'HARMONIC   ANALYSIS','times','bold',13,'center'));

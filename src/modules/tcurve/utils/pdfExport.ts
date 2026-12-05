@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { MonthlyTideDataset, ChartConfig } from '../types';
-import { embedBookFonts, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf';
+import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf';
 import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
 function hexToRgb(hex: string | undefined, fallback: [number, number, number]): [number, number, number] {
@@ -91,7 +91,7 @@ export async function exportTideDataToPdf(
     // Page Petunjuk / Legend at BOTTOM below the 4 charts
     const legY = 273; // ruang bawah (~289 mm) dikhaskan untuk nombor halaman
     doc.setFontSize(5.8);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(fontFor(doc), 'bold');
     doc.setTextColor(51, 65, 85);
     doc.text('PETUNJUK:', 37, legY);
 
@@ -99,7 +99,7 @@ export async function exportTideDataToPdf(
     doc.setDrawColor(tideRgb[0], tideRgb[1], tideRgb[2]);
     doc.setLineWidth(0.4);
     doc.line(51, legY - 0.5, 56, legY - 0.5);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(fontFor(doc), 'normal');
     doc.setTextColor(30, 41, 59);
     doc.text('Observation Data Tide', 57.5, legY);
 
@@ -115,14 +115,14 @@ export async function exportTideDataToPdf(
 
     // Moon Phase Vector Legend (Clean circular & semicircular glyphs matching chart orientation)
     if (config.showMoonPhases) {
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(fontFor(doc), 'bold');
       doc.setTextColor(51, 65, 85);
       doc.text('Moon Phase:', 101.5, legY);
 
       const rLeg = 0.95;
       const legCy = legY - 0.6;
       doc.setLineWidth(0.2);
-      doc.setFont('helvetica', 'normal');
+      doc.setFont(fontFor(doc), 'normal');
       doc.setTextColor(30, 41, 59);
 
       // New Moon (solid dark circle)
@@ -187,12 +187,12 @@ function drawMonthChartOnPdf(
   };
 
   // Month & Year Label cleanly above moon phase icons
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
   doc.text(data.monthName, leftX + 6, topY - 10.5);
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setTextColor(51, 65, 85);
   doc.text(String(data.year), leftX + 24, topY - 10.5);
 
@@ -202,7 +202,7 @@ function drawMonthChartOnPdf(
   doc.line(leftX, topY, rightX, topY);
 
   // Day Ticks & Day Numbers on TOP Axis
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(5.6);
   doc.setTextColor(15, 23, 42);
   for (let d = 1; d <= daysInMonth; d++) {
@@ -280,7 +280,7 @@ function drawMonthChartOnPdf(
     }
 
     if (evt.declination && config.showDeclination) {
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(fontFor(doc), 'bold');
       doc.setFontSize(6);
       doc.setTextColor(15, 23, 42);
       doc.text(evt.declination, xPos, topY + 2.8, { align: 'center' });
@@ -293,7 +293,7 @@ function drawMonthChartOnPdf(
   doc.line(leftX, topY - 1.3, leftX, topY + plotHeight);
 
   // 'M' label aligned with Y-axis numbers and day numbers baseline
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(15, 23, 42);
   doc.text('M', leftX - 2, topY - 1.8, { align: 'right' });
@@ -301,7 +301,7 @@ function drawMonthChartOnPdf(
   // Dynamic Y-Axis Ticks based on yStep
   const yStep = config.yStep && config.yStep > 0 ? config.yStep : 1;
   const tickCount = Math.round((yMax - yMin) / yStep);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(15, 23, 42);
 

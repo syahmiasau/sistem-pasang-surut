@@ -1,4 +1,12 @@
 @import "tailwindcss";
+
+/* Semua tulisan dalam aplikasi menggunakan Calibri: Calibri komputer jika ada,
+   jika tidak Carlito (klon Calibri berlesen OFL, lebar huruf sama). */
+@theme {
+  --font-sans: 'ReportCalibri', Calibri, Carlito, sans-serif;
+  --font-serif: 'ReportCalibri', Calibri, Carlito, sans-serif;
+  --font-mono: 'ReportCalibri', Calibri, Carlito, sans-serif;
+}
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Calibri untuk dokumen laporan: guna Calibri komputer jika ada,
@@ -37,7 +45,7 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'ReportCalibri', Calibri, Carlito, sans-serif;
   }
 }
 
@@ -47,7 +55,7 @@
   }
 
   .font-mono-tide {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-family: 'ReportCalibri', Calibri, Carlito, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -55,12 +63,12 @@
 /* ===================== Modul: Graf Pasang Surut (T-Curve) ===================== */
 
 .font-serif-italic {
-  font-family: 'Instrument Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
+  font-family: 'ReportCalibri', Calibri, Carlito, sans-serif;
   font-style: italic;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'ReportCalibri', Calibri, Carlito, sans-serif;
 }
 
 .geometric-grid-bg {
