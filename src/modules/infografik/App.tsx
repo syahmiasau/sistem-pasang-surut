@@ -7,11 +7,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Download, FileJson, FolderOpen, Image as ImageIcon, Info, Maximize2, Minimize2, Move, Plus, Printer, RotateCcw, Trash2, Undo2,
+  Download, FileCode, FileImage, FileJson, FolderOpen, Image as ImageIcon, Info, MapPin, Maximize2, Minimize2, Move, Plus,
+  Printer, Redo, RotateCcw, Save, Trash2, TriangleAlert, Undo, Undo2, Upload, Waves, X,
 } from 'lucide-react';
 import {
-  DEFAULT, FONT_FAMILY, FONT_LIMITS, FontKey, KEYS, LevelKey, normalise, PAGE_H, PAGE_W, renderSvg, RenderResult,
+  a4Pixels, checkLevels, DEFAULT, FONT_FAMILY, FONT_LIMITS, FontKey, KEYS, LevelKey, normalise, PAGE_H, PAGE_W, renderSvg,
+  RenderResult, setPngDpi, standaloneSvg,
 } from './engine.ts';
+import { readShd, summarise, ShdStation } from './shdLevels.ts';
+import { deleteStation, exportStations, importStations, loadStations, SavedStation, upsertStation } from './stations.ts';
 // Carlito = klon Calibri berlesen terbuka (OFL) dengan lebar huruf yang sama.
 import carlitoUrl from './assets/Carlito-Regular.ttf?url';
 import sceneSvg from './assets/scene.svg?raw';
@@ -56,7 +60,7 @@ function formFromConfig(d: any): FormState {
     elw_date: d.elw_date ?? original.elw_date,
     note: d.note ?? original.note,
     names, values, fonts,
-    extras: (d.extras ?? []).map((r: any) => ({
+    extras: (Array.isArray(d.extras) ? d.extras : []).filter((r: any) => r && typeof r === 'object').slice(0, 6).map((r: any) => ({
       label: r.label ?? '',
       value: r.value === undefined || r.value === '' ? '' : Number(r.value).toFixed(3),
     })),
@@ -147,12 +151,44 @@ async function toDataUrl(url: string): Promise<string> {
 
 const safeName = (t: string) => (t || 'Infografik').replace(/[^a-z0-9_-]/gi, '_');
 
+// localStorage boleh gagal (mod peribadi / kuota penuh) — jangan hentikan editor
+const store = {
+  getItem: (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } },
+  setItem: (k: string, v: string) => { try { window.localStorage.setItem(k, v); } catch { /* abaikan */ } },
+};
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+type ShdApplyKey = 'msl' | 'ehw' | 'elw' | 'note' | 'title';
+const SHD_APPLY_LABELS: Record<ShdApplyKey, string> = {
+  msl: 'MSL', ehw: 'EHW + bulan', elw: 'ELW + bulan', note: 'Nota tempoh cerapan', title: 'Tajuk = nama stesen',
+};
+interface ShdState {
+  fileName: string;
+  stations: ShdStation[];
+  idx: number;
+  from: number;
+  to: number;
+  apply: Record<ShdApplyKey, boolean>;
+}
+
 export default function InfografikApp() {
   const [form, setForm] = useState<FormState>(loadInitial);
   const [lastGood, setLastGood] = useState<RenderResult | null>(null);
   const [status, setStatus] = useState<{ text: string; error?: boolean }>({ text: 'Memuatkan…' });
   const [busy, setBusy] = useState(false);
   const [dragDelta, setDragDelta] = useState<{ x: number; y: number } | null>(null);
+  const [stations, setStations] = useState<SavedStation[]>(() => loadStations(store));
+  const [stationName, setStationName] = useState('');
+  const [shd, setShd] = useState<ShdState | null>(null);
+  const [, setHistoryTick] = useState(0);
+  const shdFileRef = useRef<HTMLInputElement>(null);
+  const stationsFileRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; x: number; y: number; rect: number[] } | null>(null);
@@ -313,6 +349,184 @@ export default function InfografikApp() {
     if (window.confirm('Kembalikan semua tajuk, fon dan nilai kepada tetapan asal?')) setForm(formFromConfig(DEFAULT));
   };
 
+  // ----- Undo / Redo (perubahan berturut-turut dalam 0.4 s digabungkan) -----
+  const history = useRef<{ past: FormState[]; future: FormState[]; last: FormState; skip: boolean }>({
+    past: [], future: [], last: form, skip: false,
+  });
+  useEffect(() => {
+    const h = history.current;
+    if (h.skip) { h.skip = false; h.last = form; return; }
+    if (dragDelta || form === h.last) return;
+    const t = setTimeout(() => {
+      if (form === h.last) return;
+      h.past.push(h.last);
+      if (h.past.length > 100) h.past.shift();
+      h.future = [];
+      h.last = form;
+      setHistoryTick((n) => n + 1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [form, dragDelta]);
+  const canUndo = form !== history.current.last || history.current.past.length > 0;
+  const canRedo = form === history.current.last && history.current.future.length > 0;
+  const jump = (target: FormState) => {
+    history.current.skip = true;
+    setForm(target);
+    setHistoryTick((n) => n + 1);
+  };
+  const undo = () => {
+    const h = history.current;
+    if (form !== h.last) { h.future = [form]; jump(h.last); return; }
+    const prev = h.past.pop();
+    if (!prev) return;
+    h.future.push(h.last);
+    jump(prev);
+  };
+  const redo = () => {
+    const h = history.current;
+    if (form !== h.last) return;
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push(h.last);
+    jump(next);
+  };
+  const onRootKeyDown = (e: React.KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+  };
+
+  // ----- Semakan susunan aras -----
+  const warnings = useMemo(() => {
+    try { return checkLevels(configFromForm(form)); } catch { return []; }
+  }, [form]);
+
+  // ----- Isi daripada fail SHD -----
+  const openShd = async (file: File | undefined) => {
+    if (shdFileRef.current) shdFileRef.current.value = '';
+    if (!file) return;
+    try {
+      const list = readShd(await file.text());
+      if (!list.length) throw new Error('Tiada cerapan SHD yang sah dalam fail ini.');
+      setShd({
+        fileName: file.name, stations: list, idx: 0, from: list[0].suggested[0], to: list[0].suggested[1],
+        apply: { msl: true, ehw: true, elw: true, note: true, title: false },
+      });
+    } catch (e: any) {
+      setStatus({ text: e?.message || 'Fail SHD tidak dapat dibaca.', error: true });
+    }
+  };
+  const shdSummary = useMemo(() => {
+    if (!shd) return null;
+    try { return { ok: summarise(shd.stations[shd.idx], shd.from, shd.to) } as const; }
+    catch (e: any) { return { error: e?.message || 'Ralat SHD.' } as const; }
+  }, [shd]);
+  const applyShd = () => {
+    const s = shdSummary && 'ok' in shdSummary ? shdSummary.ok : undefined;
+    if (!shd || !s) return;
+    const a = shd.apply;
+    setForm((f) => ({
+      ...f,
+      title: a.title ? s.stationName : f.title,
+      note: a.note ? s.note : f.note,
+      ehw_date: a.ehw ? s.ehw.label : f.ehw_date,
+      elw_date: a.elw ? s.elw.label : f.elw_date,
+      values: {
+        ...f.values,
+        ...(a.msl ? { msl: s.msl.toFixed(3) } : {}),
+        ...(a.ehw ? { ehw: s.ehw.value.toFixed(3) } : {}),
+        ...(a.elw ? { elw: s.elw.value.toFixed(3) } : {}),
+      },
+    }));
+    setShd(null);
+    setStatus({ text: `Nilai daripada SHD ${s.stationName} (${s.from === s.to ? s.from : `${s.from}–${s.to}`}) dimasukkan. Ctrl+Z untuk batal.` });
+  };
+
+  // ----- Stesen tersimpan -----
+  const saveStation = () => {
+    try {
+      const name = (stationName || form.title).trim();
+      const exists = stations.some((s) => s.name.toLowerCase() === name.toLowerCase());
+      if (exists && !window.confirm(`Ganti tetapan stesen "${name}" yang sedia ada?`)) return;
+      setStations(upsertStation(store, name, configFromForm(form)));
+      setStationName(name);
+      setStatus({ text: `Stesen "${name}" disimpan dalam pelayar ini.` });
+    } catch (e: any) {
+      setStatus({ text: e.message, error: true });
+    }
+  };
+  const openStation = (name: string) => {
+    const s = stations.find((x) => x.name === name);
+    if (!s) return;
+    setForm(formFromConfig(s.config));
+    setStationName(s.name);
+    setStatus({ text: `Stesen "${s.name}" dibuka.` });
+  };
+  const removeStation = () => {
+    const s = stations.find((x) => x.name === stationName);
+    if (!s || !window.confirm(`Padam stesen "${s.name}" daripada senarai? Tindakan ini tidak boleh dibatalkan.`)) return;
+    setStations(deleteStation(store, s.name));
+    setStatus({ text: `Stesen "${s.name}" dipadam.` });
+  };
+  const exportStationList = () => {
+    downloadBlob(new Blob([exportStations(stations)], { type: 'application/json' }), 'Senarai_Stesen_Infografik.json');
+  };
+  const importStationList = async (file: File | undefined) => {
+    if (stationsFileRef.current) stationsFileRef.current.value = '';
+    if (!file) return;
+    try {
+      const { list, count } = importStations(store, await file.text());
+      setStations(list);
+      setStatus({ text: `${count} stesen diimport.` });
+    } catch (e: any) {
+      setStatus({ text: e.message, error: true });
+    }
+  };
+
+  // ----- Eksport SVG / PNG -----
+  const exportImage = async (kind: 'svg' | 'png') => {
+    if (!valid) return;
+    setBusy(true);
+    setStatus({ text: kind === 'png' ? 'Menjana PNG 300 dpi…' : 'Menjana SVG…' });
+    let url = '';
+    try {
+      const d = configFromForm(form);
+      const font = (await localCalibriBase64()) ?? (await toDataUrl(carlitoUrl)).split(',')[1];
+      const r = renderSvg(d, sceneSvg, { idPrefix: 'ifg-x-' });
+      const text = standaloneSvg(r.svg, font);
+      const svgBlob = new Blob([text], { type: 'image/svg+xml' });
+      const base = `${safeName(r.config.title)}_A4`;
+      if (kind === 'svg') {
+        downloadBlob(svgBlob, `${base}.svg`);
+        setStatus({ text: 'SVG dimuat turun (fon dibenamkan; boleh dibuka dalam Illustrator / Inkscape / pelayar).' });
+        return;
+      }
+      url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      await new Promise((res) => setTimeout(res, 60)); // beri masa fon terbenam dimuatkan
+      const { width, height } = a4Pixels(300);
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#FBFCFA';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const png: Blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('PNG gagal'))), 'image/png'));
+      const bytes = setPngDpi(new Uint8Array(await png.arrayBuffer()), 300);
+      downloadBlob(new Blob([bytes], { type: 'image/png' }), `${base}.png`);
+      setStatus({ text: `PNG ${width}×${height} piksel (A4, 300 dpi) dimuat turun.` });
+    } catch (e: any) {
+      console.error(e);
+      setStatus({ text: 'Ralat menjana fail. Cuba lagi atau gunakan Muat turun PDF.', error: true });
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      setBusy(false);
+    }
+  };
+
   // ----- Skrin penuh pratonton (Esc atau ikon untuk keluar) -----
   const previewRef = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
@@ -404,7 +618,7 @@ export default function InfografikApp() {
   const inputCls = 'w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-sm text-slate-800 focus:outline-2 focus:outline-cyan-300 focus:border-cyan-700';
 
   return (
-    <div className="infografik-root min-h-screen bg-[#edf2f3] text-[#173b49]">
+    <div className="infografik-root min-h-screen bg-[#edf2f3] text-[#173b49]" onKeyDown={onRootKeyDown}>
       <header className="infografik-noprint bg-white border-b border-slate-200 px-4 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2"><ImageIcon className="w-5 h-5 text-cyan-700" />Editor Infografik Aras Laut · Calibri</h1>
@@ -416,6 +630,76 @@ export default function InfografikApp() {
       <main className="infografik-noprint grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5 p-4 sm:p-5 max-w-[1550px] mx-auto">
         {/* ---------------- Panel borang ---------------- */}
         <section className="bg-white border border-slate-200 rounded-xl p-5 text-sm">
+          {/* Bar alat: SHD + undo/redo */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            <button onClick={() => shdFileRef.current?.click()} className="text-xs rounded-md px-3 py-2 bg-[#215d73] text-white hover:bg-[#1a4b5d] inline-flex items-center gap-1">
+              <Waves className="w-3.5 h-3.5" />Isi daripada fail SHD
+            </button>
+            <button onClick={undo} disabled={!canUndo} title="Buat asal (Ctrl+Z)" aria-label="Buat asal" className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><Undo className="w-3.5 h-3.5" />Undo</button>
+            <button onClick={redo} disabled={!canRedo} title="Buat semula (Ctrl+Y)" aria-label="Buat semula" className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><Redo className="w-3.5 h-3.5" />Redo</button>
+          </div>
+          <input ref={shdFileRef} type="file" accept=".txt,.TXT,.shd,.SHD,text/plain" hidden onChange={(e) => openShd(e.target.files?.[0])} />
+
+          {shd && (
+            <div className="mb-5 p-3 border border-cyan-200 bg-cyan-50/60 rounded-lg text-xs space-y-2" role="dialog" aria-label="Isi nilai daripada SHD">
+              <div className="flex items-start justify-between gap-2">
+                <strong className="text-[13px]">Data SHD: {shd.fileName}</strong>
+                <button onClick={() => setShd(null)} aria-label="Tutup" className="p-1 rounded hover:bg-white"><X className="w-3.5 h-3.5" /></button>
+              </div>
+              {shd.stations.length > 1 && (
+                <label className="block">Stesen{' '}
+                  <select
+                    className="border border-slate-300 rounded px-1.5 py-1 bg-white" value={shd.idx}
+                    onChange={(e) => { const idx = Number(e.target.value); const st = shd.stations[idx]; setShd({ ...shd, idx, from: st.suggested[0], to: st.suggested[1] }); }}
+                  >
+                    {shd.stations.map((st, i) => <option key={st.stationId} value={i}>{st.stationName} ({st.stationId})</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Tahun</span>
+                {(['from', 'to'] as const).map((key, i) => (
+                  <React.Fragment key={key}>
+                    {i === 1 && <span>hingga</span>}
+                    <select
+                      className="border border-slate-300 rounded px-1.5 py-1 bg-white" value={shd[key]} aria-label={i ? 'Tahun akhir' : 'Tahun mula'}
+                      onChange={(e) => { const y = Number(e.target.value); setShd(key === 'from' ? { ...shd, from: y, to: Math.max(y, shd.to) } : { ...shd, to: y, from: Math.min(y, shd.from) }); }}
+                    >
+                      {shd.stations[shd.idx].years.map((y) => <option key={y.year} value={y.year}>{y.year} ({y.validDays} hari)</option>)}
+                    </select>
+                  </React.Fragment>
+                ))}
+              </div>
+              {shdSummary && 'error' in shdSummary && <p className="text-rose-700 font-semibold">{shdSummary.error}</p>}
+              {shdSummary && 'ok' in shdSummary && (() => {
+                const s = shdSummary.ok;
+                if (!s) return null;
+                const rows: [ShdApplyKey, string, string][] = [
+                  ['msl', `MSL ${s.msl.toFixed(3)} m`, `kini ${form.values.msl} m · purata ${s.monthCount} bulan`],
+                  ['ehw', `EHW ${s.ehw.value.toFixed(3)} m (${s.ehw.label})`, `kini ${form.values.ehw} m (${form.ehw_date})`],
+                  ['elw', `ELW ${s.elw.value.toFixed(3)} m (${s.elw.label})`, `kini ${form.values.elw} m (${form.elw_date})`],
+                  ['note', s.note, ''],
+                  ['title', s.stationName, `kini ${form.title}`],
+                ];
+                return (
+                  <>
+                    {rows.map(([k, main, sub]) => (
+                      <label key={k} className="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" className="mt-0.5" checked={shd.apply[k]} onChange={(e) => setShd({ ...shd, apply: { ...shd.apply, [k]: e.target.checked } })} />
+                        <span><span className="text-slate-500">{SHD_APPLY_LABELS[k]}:</span> <strong>{main}</strong>{sub && <span className="block text-slate-500">{sub}</span>}</span>
+                      </label>
+                    ))}
+                    <p className="text-slate-500">{s.validDays} hari sah. MHWS, MLWS, BM dan Chart Datum memerlukan analisis harmonik / ukur aras, jadi tidak diubah.</p>
+                    <div className="flex gap-2">
+                      <button onClick={applyShd} disabled={!Object.values(shd.apply).some(Boolean)} className="text-xs rounded-md px-3 py-1.5 bg-[#215d73] text-white disabled:opacity-40">Masukkan nilai</button>
+                      <button onClick={() => setShd(null)} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1 !py-1.5">Batal</button>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
           <h2 className="font-bold text-[15px] mb-3">1. Tajuk infografik</h2>
           <label className="block text-xs text-slate-600 mt-3 mb-1">Tajuk utama</label>
           <input className={inputCls} maxLength={90} value={form.title} onChange={(e) => update('title', e.target.value)} />
@@ -503,6 +787,14 @@ export default function InfografikApp() {
             <p className="text-[11px] text-slate-500 mt-2">Saiz fon dikekalkan. Ruang label di kanan dilaraskan supaya nama aras muat sebaris.</p>
           </details>
 
+          {warnings.length > 0 && (
+            <div className="mt-4 p-3 rounded-lg border border-amber-300 bg-amber-50 text-xs text-amber-900" role="note">
+              <p className="font-semibold flex items-center gap-1 mb-1"><TriangleAlert className="w-3.5 h-3.5" />Semak susunan aras</p>
+              <ul className="list-disc pl-4 space-y-0.5">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              <p className="mt-1 text-amber-800/80">Rajah tetap dijana; abaikan jika memang begitu bagi stesen ini.</p>
+            </div>
+          )}
+
           <div role="status" aria-live="polite" className={`py-3 text-xs min-h-[40px] ${status.error ? 'text-rose-700 font-semibold' : 'text-slate-600'}`}>
             {status.text}
           </div>
@@ -513,6 +805,29 @@ export default function InfografikApp() {
           </div>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => openJson(e.target.files?.[0])} />
           <p className="text-[11px] text-slate-500 mt-3">Tetapan disimpan dalam pelayar ini. Gunakan “Simpan tetapan” untuk menyimpan salinan fail JSON.</p>
+
+          <h2 className="font-bold text-[15px] mt-6 mb-2 flex items-center gap-1.5"><MapPin className="w-4 h-4 text-cyan-700" />Stesen tersimpan</h2>
+          {stations.length > 0 ? (
+            <select
+              className={inputCls} aria-label="Buka stesen tersimpan" value={stations.some((x) => x.name === stationName) ? stationName : ''}
+              onChange={(e) => openStation(e.target.value)}
+            >
+              <option value="" disabled>Pilih stesen untuk dibuka… ({stations.length})</option>
+              {stations.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
+            </select>
+          ) : (
+            <p className="text-xs text-slate-500">Belum ada stesen. Isi tetapan, beri nama, kemudian klik Simpan stesen.</p>
+          )}
+          <div className="flex gap-2 mt-2">
+            <input className={inputCls} maxLength={60} placeholder={form.title || 'Nama stesen'} aria-label="Nama stesen untuk disimpan" value={stationName} onChange={(e) => setStationName(e.target.value)} />
+            <button onClick={saveStation} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1 shrink-0"><Save className="w-3.5 h-3.5" />Simpan stesen</button>
+          </div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button onClick={removeStation} disabled={!stations.some((x) => x.name === stationName)} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1 text-rose-800"><Trash2 className="w-3.5 h-3.5" />Padam</button>
+            <button onClick={exportStationList} disabled={!stations.length} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" />Eksport senarai</button>
+            <button onClick={() => stationsFileRef.current?.click()} className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><Upload className="w-3.5 h-3.5" />Import senarai</button>
+          </div>
+          <input ref={stationsFileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importStationList(e.target.files?.[0])} />
         </section>
 
         {/* ---------------- Pratonton ---------------- */}
@@ -541,6 +856,8 @@ export default function InfografikApp() {
               >
                 <Download className="w-3.5 h-3.5" />{busy ? 'Menjana…' : 'Muat turun PDF'}
               </button>
+              <button onClick={() => exportImage('png')} disabled={!valid || busy} title="PNG A4 300 dpi" className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><FileImage className="w-3.5 h-3.5" />PNG</button>
+              <button onClick={() => exportImage('svg')} disabled={!valid || busy} title="SVG vektor dengan fon terbenam" className="text-xs border border-slate-300 rounded-md px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"><FileCode className="w-3.5 h-3.5" />SVG</button>
             </div>
           </div>
           <p className="text-xs text-slate-600 mb-2 flex items-center gap-1">
