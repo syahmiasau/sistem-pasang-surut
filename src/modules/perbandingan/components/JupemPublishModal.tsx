@@ -599,7 +599,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                 y={mslY - 3} 
                 textAnchor="end" 
                 fontSize="8" 
-                fontFamily="sans-serif" 
+                fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" 
                 fill="#000000"
                 fontWeight="bold"
               >
@@ -624,7 +624,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                 x={leftPad + 8} 
                 y={springAlertY - 3} 
                 fontSize="7.5" 
-                fontFamily="sans-serif" 
+                fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" 
                 fill="#ea580c"
                 fontWeight="bold"
               >
@@ -650,7 +650,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                   y={y + 3.5} 
                   textAnchor="end" 
                   fontSize="10" 
-                  fontFamily="sans-serif" 
+                  fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" 
                   fontWeight="bold"
                   fill="#000000"
                 >
@@ -681,7 +681,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                   y={topPad - 8} 
                   textAnchor="middle" 
                   fontSize={isHighlightDay ? "9.5" : "8.5"} 
-                  fontFamily="sans-serif" 
+                  fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" 
                   fontWeight={isHighlightDay ? 'bold' : 'normal'}
                   fill="#000000"
                 >
@@ -697,7 +697,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                         y={topPad + 13} 
                         textAnchor="middle" 
                         fontSize="9.5" 
-                        fontFamily="sans-serif" 
+                        fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" 
                         fontWeight="bold"
                         fill="#000000"
                       >
@@ -710,7 +710,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                         y={event.char && showDeclinationChars ? topPad + 26 : topPad + 15} 
                         textAnchor="middle" 
                         fontSize="13" 
-                        fontFamily="sans-serif"
+                        fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif"
                         fill="#000000"
                       >
                         {event.symbol}
@@ -761,7 +761,7 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
               <g key={`ruler-tick-${d}`}>
                 <line x1={x} y1={isMajor ? 1 : 3} x2={x} y2={isMajor ? 9 : 7} stroke="#000000" strokeWidth={isMajor ? "1" : "0.7"} />
                 {isMajor && (
-                  <text x={x} y={17} textAnchor="middle" fontSize="7.5" fontFamily="sans-serif" fill="#000000" fontWeight="bold">
+                  <text x={x} y={17} textAnchor="middle" fontSize="7.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fill="#000000" fontWeight="bold">
                     {d}
                   </text>
                 )}
@@ -1715,35 +1715,35 @@ export default function JupemPublishModal({ isOpen, onClose, points, station, la
                       
                       {/* HAT Line */}
                       <line x1="40" y1="35" x2="160" y2="35" stroke="#dc2626" strokeWidth="1.5" />
-                      <text x="165" y="38" fontSize="8" fontFamily="sans-serif" fontWeight="bold" fill="#dc2626">HAT {hydroStats.hat.toFixed(2)}m</text>
+                      <text x="165" y="38" fontSize="8" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fontWeight="bold" fill="#dc2626">HAT {hydroStats.hat.toFixed(2)}m</text>
 
                       {/* MHWS Line */}
                       <line x1="45" y1="65" x2="155" y2="65" stroke="#000000" strokeWidth="1" />
-                      <text x="165" y="68" fontSize="7.5" fontFamily="sans-serif" fill="#000000">MHWS {hydroStats.mhws.toFixed(2)}m</text>
+                      <text x="165" y="68" fontSize="7.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fill="#000000">MHWS {hydroStats.mhws.toFixed(2)}m</text>
 
                       {/* MHWN Line */}
                       <line x1="45" y1="105" x2="155" y2="105" stroke="#000000" strokeWidth="1" strokeDasharray="3 2" />
-                      <text x="165" y="108" fontSize="7.5" fontFamily="sans-serif" fill="#000000">MHWN {hydroStats.mhwn.toFixed(2)}m</text>
+                      <text x="165" y="108" fontSize="7.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fill="#000000">MHWN {hydroStats.mhwn.toFixed(2)}m</text>
 
                       {/* MSL Line (Thicker) */}
                       <line x1="30" y1="150" x2="175" y2="150" stroke="#000000" strokeWidth="2" />
-                      <text x="180" y="153" fontSize="8.5" fontFamily="sans-serif" fontWeight="bold" fill="#000000">MSL {hydroStats.msl.toFixed(2)}m</text>
+                      <text x="180" y="153" fontSize="8.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fontWeight="bold" fill="#000000">MSL {hydroStats.msl.toFixed(2)}m</text>
 
                       {/* MLWN Line */}
                       <line x1="45" y1="195" x2="155" y2="195" stroke="#000000" strokeWidth="1" strokeDasharray="3 2" />
-                      <text x="165" y="198" fontSize="7.5" fontFamily="sans-serif" fill="#000000">MLWN {hydroStats.mlwn.toFixed(2)}m</text>
+                      <text x="165" y="198" fontSize="7.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fill="#000000">MLWN {hydroStats.mlwn.toFixed(2)}m</text>
 
                       {/* MLWS Line */}
                       <line x1="45" y1="235" x2="155" y2="235" stroke="#000000" strokeWidth="1" />
-                      <text x="165" y="238" fontSize="7.5" fontFamily="sans-serif" fill="#000000">MLWS {hydroStats.mlws.toFixed(2)}m</text>
+                      <text x="165" y="238" fontSize="7.5" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fill="#000000">MLWS {hydroStats.mlws.toFixed(2)}m</text>
 
                       {/* LAT Line */}
                       <line x1="40" y1="265" x2="160" y2="265" stroke="#0284c7" strokeWidth="1.5" />
-                      <text x="165" y="268" fontSize="8" fontFamily="sans-serif" fontWeight="bold" fill="#0284c7">LAT {hydroStats.lat.toFixed(2)}m</text>
+                      <text x="165" y="268" fontSize="8" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fontWeight="bold" fill="#0284c7">LAT {hydroStats.lat.toFixed(2)}m</text>
 
                       {/* Chart Datum Base */}
                       <line x1="30" y1="290" x2="175" y2="290" stroke="#000000" strokeWidth="1.5" />
-                      <text x="180" y="293" fontSize="8" fontFamily="sans-serif" fontWeight="bold" fill="#000000">CD 0.00m</text>
+                      <text x="180" y="293" fontSize="8" fontFamily="'ReportCalibri', Calibri, Carlito, sans-serif" fontWeight="bold" fill="#000000">CD 0.00m</text>
                     </svg>
 
                     <div className="text-center text-[7px] text-slate-500 font-mono italic mt-1">

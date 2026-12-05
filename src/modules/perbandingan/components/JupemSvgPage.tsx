@@ -45,7 +45,7 @@ export const JupemSvgPage: React.FC<JupemSvgPageProps> = ({
         id={svgId}
         viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
         className="w-full h-auto max-w-[800px] select-none bg-white"
-        style={{ fontFamily: '"Courier New", Courier, monospace, sans-serif' }}
+        style={{ fontFamily: "'ReportCalibri', Calibri, Carlito, sans-serif" }}
       >
         {/* Background Paper */}
         <rect width={SVG_WIDTH} height={SVG_HEIGHT} fill="#ffffff" />

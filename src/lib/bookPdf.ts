@@ -37,7 +37,8 @@ export async function embedBookFonts(doc: jsPDF): Promise<boolean> {
   }
 }
 
-const fontFor = (doc: jsPDF) => (ready.has(doc) ? BOOK_FONT : 'helvetica');
+/** Fon untuk semua teks PDF: Calibri (Carlito) jika berjaya dibenamkan, jika tidak Helvetica. */
+export const fontFor = (doc: jsPDF) => (ready.has(doc) ? BOOK_FONT : 'helvetica');
 
 /**
  * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di tengah pada garis dasar

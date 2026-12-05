@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
-import { embedBookFonts, drawBookPageTitle, drawPageNumber, CONTENT_BOTTOM_MM } from '../../../lib/bookPdf.ts';
+import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber, CONTENT_BOTTOM_MM } from '../../../lib/bookPdf.ts';
 import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
 export { drawBookPageTitle };
@@ -108,7 +108,7 @@ function renderMonthlyHourlyPdfPage(
   drawBookPageTitle(doc, 'TABLE OF HOURLY HEIGHTS', colX0, colX0 + totalW);
 
   // Sub-header row: Left station name, Right month & year (Monospace bold)
-  doc.setFont('courier', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
   doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
@@ -127,7 +127,7 @@ function renderMonthlyHourlyPdfPage(
   doc.rect(colX0, startY, totalW, totalTableH, 'F');
 
   // Header texts
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(0, 0, 0);
   doc.text('DAY', colX0 + dayColW / 2, startY + 4.45, { align: 'center' });
@@ -147,7 +147,7 @@ function renderMonthlyHourlyPdfPage(
     const dRec = monthRec?.days.find((rec) => rec.day === d);
 
     // DAY column (bold)
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(fontFor(doc), 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(0, 0, 0);
     doc.text(String(d), colX0 + dayColW / 2, textY, { align: 'center' });
@@ -159,12 +159,12 @@ function renderMonthlyHourlyPdfPage(
         const cellCenterX = colX0 + dayColW + h * hourColW + hourColW / 2;
 
         if (val === 0) {
-          doc.setFont('helvetica', 'normal');
+          doc.setFont(fontFor(doc), 'normal');
           doc.setFontSize(6.6);
           doc.setTextColor(148, 163, 184);
           doc.text('-', cellCenterX, textY, { align: 'center' });
         } else {
-          doc.setFont('helvetica', isExtrema ? 'bold' : 'normal');
+          doc.setFont(fontFor(doc), isExtrema ? 'bold' : 'normal');
           doc.setFontSize(7.0);
           doc.setTextColor(0, 0, 0);
           doc.text(String(val), cellCenterX, textY, { align: 'center' });
@@ -181,12 +181,12 @@ function renderMonthlyHourlyPdfPage(
       // MEAN column (bold); tiada nilai -> '-'
       const meanX = colX0 + dayColW + 24 * hourColW + meanColW / 2;
       if (dRec.mean !== null) {
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(fontFor(doc), 'bold');
         doc.setFontSize(7.2);
         doc.setTextColor(0, 0, 0);
         doc.text(dRec.mean.toFixed(1), meanX, textY, { align: 'center' });
       } else {
-        doc.setFont('helvetica', 'normal');
+        doc.setFont(fontFor(doc), 'normal');
         doc.setFontSize(7.2);
         doc.setTextColor(148, 163, 184);
         doc.text('-', meanX, textY, { align: 'center' });
@@ -234,7 +234,7 @@ function renderMonthlyHourlyPdfPage(
   doc.setLineWidth(0.25);
   doc.rect(colX0, footerY, totalW, mmslBoxH, 'FD');
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
   doc.text(
@@ -245,7 +245,7 @@ function renderMonthlyHourlyPdfPage(
   );
 
   // Clean monospace footnotes below box
-  doc.setFont('courier', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text('NOTE: All values are in centimeters above Zero of Tide Gauge', colX0, footerY + mmslBoxH + 7.0);
@@ -271,7 +271,7 @@ function renderDailyMonthlyMeanPdfPage(
   // Tajuk halaman gaya "HARMONIC ANALYSIS" (kedudukan sama pada setiap halaman)
   drawBookPageTitle(doc, 'DAILY AND MONTHLY MEAN SEA LEVELS', colX0, colX0 + totalW);
 
-  doc.setFont('courier', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
   doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
@@ -291,7 +291,7 @@ function renderDailyMonthlyMeanPdfPage(
   doc.rect(colX0, startY, totalW, fullTableH, 'F');
 
   // Header labels
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(0, 0, 0);
   doc.text('DAY', colX0 + dayColW / 2, startY + 4.65, { align: 'center' });
@@ -307,13 +307,13 @@ function renderDailyMonthlyMeanPdfPage(
     const textY = rowTopY + rowH / 2 + 1.25; // tengah baris
 
     // Bold DAY
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(fontFor(doc), 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(0, 0, 0);
     doc.text(String(d), colX0 + dayColW / 2, textY, { align: 'center' });
 
     // Values: blank white cells if non-existent or invalid
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(fontFor(doc), 'normal');
     doc.setFontSize(8.5);
     for (let m = 1; m <= 12; m++) {
       const daysInMonth = new Date(settings.year, m, 0).getDate();
@@ -339,7 +339,7 @@ function renderDailyMonthlyMeanPdfPage(
 
   // MMSL Row
   const mmslY = startY + totalDataH;
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(0, 0, 0);
   doc.text('MMSL', colX0 + dayColW / 2, mmslY + 4.35, { align: 'center' });
@@ -348,10 +348,10 @@ function renderDailyMonthlyMeanPdfPage(
     const mRec = station.months[m];
     const cellCenterX = colX0 + dayColW + (m - 1) * monthColW + monthColW / 2;
     if (!mRec || mRec.mmsl === null) {
-      doc.setFont('helvetica', 'normal');
+      doc.setFont(fontFor(doc), 'normal');
       doc.setTextColor(148, 163, 184);
       doc.text('-', cellCenterX, mmslY + 4.35, { align: 'center' });
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(fontFor(doc), 'bold');
       doc.setTextColor(0, 0, 0);
       continue;
     }
@@ -392,21 +392,21 @@ function renderDailyMonthlyMeanPdfPage(
   // Label + nilai YMSL diletakkan di tengah kotak
   const label = 'Yearly Mean Sea Level (YMSL)';
   const valueText = station.ymsl !== null ? `${station.ymsl.toFixed(1)} ${settings.unit}` : '---';
-  doc.setFont('courier', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(10);
   const labelWidth = doc.getTextWidth(label);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(13);
   const valueWidth = doc.getTextWidth(valueText);
   const ymslGap = 3.5;
   const ymslStartX = colX0 + (totalW - (labelWidth + ymslGap + valueWidth)) / 2;
 
-  doc.setFont('courier', 'normal');
+  doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 41, 59);
   doc.text(label, ymslStartX, ymslBoxY + 10.6);
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(13);
   doc.setTextColor(0, 0, 0);
   doc.text(valueText, ymslStartX + labelWidth + ymslGap, ymslBoxY + 10.8);
