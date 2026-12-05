@@ -75,8 +75,10 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
                       return (
                         <td
                           key={monthNum}
-                          className="py-1 px-1 border border-black bg-white"
-                        />
+                          className="py-1 px-1 border border-black bg-white text-slate-400 font-normal"
+                        >
+                          -
+                        </td>
                       );
                     }
 
@@ -108,8 +110,10 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
                     return (
                       <td
                         key={monthNum}
-                        className="py-1.5 px-1 border border-black font-bold"
-                      />
+                        className="py-1.5 px-1 border border-black font-normal text-slate-400"
+                      >
+                        -
+                      </td>
                     );
                   }
 
@@ -135,7 +139,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
         </div>
 
         {/* Bottom YMSL Box matching exact reference */}
-        <div className="py-5 px-6 bg-slate-50 border-2 border-t-0 border-black flex items-baseline gap-2.5">
+        <div className="py-5 px-6 bg-slate-50 border-2 border-t-0 border-black flex items-baseline justify-center gap-2.5">
           <span className="font-mono-tide text-xs sm:text-[13px] text-slate-700">
             Yearly Mean Sea Level (YMSL)
           </span>

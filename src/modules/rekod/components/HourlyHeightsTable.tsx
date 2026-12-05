@@ -174,9 +174,9 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                           return (
                             <td
                               key={hIdx}
-                              className="py-[3px] px-0 text-slate-300 border border-black font-normal"
+                              className="py-[3px] px-0 text-slate-400 border border-black font-normal"
                             >
-                              0
+                              -
                             </td>
                           );
                         }
@@ -185,9 +185,9 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
                           return (
                             <td
                               key={hIdx}
-                              className="py-[3px] px-0 text-slate-300 border border-black font-normal"
+                              className="py-[3px] px-0 text-slate-400 border border-black font-normal"
                             >
-                              0
+                              -
                             </td>
                           );
                         }
@@ -213,7 +213,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
 
                       {/* Bold Daily Mean Cell */}
                       <td className="py-[3px] px-0.5 text-center font-bold text-black border border-black">
-                        {dayRec.mean !== null ? dayRec.mean.toFixed(1) : ''}
+                        {dayRec.mean !== null ? dayRec.mean.toFixed(1) : <span className="font-normal text-slate-400">-</span>}
                       </td>
                     </tr>
                   );

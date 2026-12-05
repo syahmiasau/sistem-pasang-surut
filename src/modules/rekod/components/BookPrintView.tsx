@@ -133,9 +133,9 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                             return (
                               <td
                                 key={hIdx}
-                                className="py-[3px] px-0 text-slate-300 border border-black font-normal"
+                                className="py-[3px] px-0 text-slate-400 border border-black font-normal"
                               >
-                                0
+                                -
                               </td>
                             );
                           }
@@ -153,7 +153,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                         })}
 
                         <td className="py-[3px] px-0 text-center font-bold text-black border border-black">
-                          {dayRec.mean !== null ? dayRec.mean.toFixed(1) : ''}
+                          {dayRec.mean !== null ? dayRec.mean.toFixed(1) : <span className="font-normal text-slate-400">-</span>}
                         </td>
                       </tr>
                     ))}
@@ -227,7 +227,9 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                       const dayRec = data.months[monthNum]?.days.find((d) => d.day === dayNum);
                       if (!dayRec || !dayRec.isValid || dayRec.mean === null) {
                         return (
-                          <td key={monthNum} className="py-1 px-1 border border-black bg-white" />
+                          <td key={monthNum} className="py-1 px-1 border border-black bg-white text-slate-400 font-normal">
+                            -
+                          </td>
                         );
                       }
 
@@ -252,7 +254,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                     const mNum = mIdx + 1;
                     const mRec = data.months[mNum];
                     if (!mRec || mRec.mmsl === null) {
-                      return <td key={mNum} className="py-1.5 px-1 border border-black font-bold" />;
+                      return <td key={mNum} className="py-1.5 px-1 border border-black font-normal text-slate-400">-</td>;
                     }
                     const daysInMonth = new Date(settings.year, mNum, 0).getDate();
                     const isPartial = mRec.validDaysCount < daysInMonth;
@@ -270,7 +272,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
             </table>
 
             {/* Bottom YMSL Box flush below MMSL matching exact reference */}
-            <div className="py-5 px-6 bg-slate-50 border-2 border-t-0 border-black flex items-baseline gap-2.5">
+            <div className="py-5 px-6 bg-slate-50 border-2 border-t-0 border-black flex items-baseline justify-center gap-2.5">
               <span className="font-mono-tide text-xs sm:text-[13px] text-slate-700">
                 Yearly Mean Sea Level (YMSL)
               </span>
