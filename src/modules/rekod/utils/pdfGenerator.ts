@@ -161,8 +161,8 @@ function renderMonthlyHourlyPdfPage(
         if (val === 0) {
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(6.6);
-          doc.setTextColor(180, 188, 198);
-          doc.text('0', cellCenterX, textY, { align: 'center' });
+          doc.setTextColor(148, 163, 184);
+          doc.text('-', cellCenterX, textY, { align: 'center' });
         } else {
           doc.setFont('helvetica', isExtrema ? 'bold' : 'normal');
           doc.setFontSize(7.0);
@@ -178,13 +178,18 @@ function renderMonthlyHourlyPdfPage(
         }
       }
 
-      // MEAN column (bold)
+      // MEAN column (bold); tiada nilai -> '-'
+      const meanX = colX0 + dayColW + 24 * hourColW + meanColW / 2;
       if (dRec.mean !== null) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
         doc.setTextColor(0, 0, 0);
-        const meanX = colX0 + dayColW + 24 * hourColW + meanColW / 2;
         doc.text(dRec.mean.toFixed(1), meanX, textY, { align: 'center' });
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(148, 163, 184);
+        doc.text('-', meanX, textY, { align: 'center' });
       }
     }
 
@@ -316,9 +321,12 @@ function renderDailyMonthlyMeanPdfPage(
 
       const mRec = station.months[m];
       const dRec = mRec?.days.find((rec) => rec.day === d);
-      if (!dRec || !dRec.isValid || dRec.mean === null) continue;
-
       const cellCenterX = colX0 + dayColW + (m - 1) * monthColW + monthColW / 2;
+      if (!dRec || !dRec.isValid || dRec.mean === null) {
+        doc.setTextColor(148, 163, 184);
+        doc.text('-', cellCenterX, textY, { align: 'center' });
+        continue;
+      }
       doc.setTextColor(0, 0, 0);
       doc.text(dRec.mean.toFixed(1), cellCenterX, textY, { align: 'center' });
     }
@@ -338,8 +346,15 @@ function renderDailyMonthlyMeanPdfPage(
 
   for (let m = 1; m <= 12; m++) {
     const mRec = station.months[m];
-    if (!mRec || mRec.mmsl === null) continue;
     const cellCenterX = colX0 + dayColW + (m - 1) * monthColW + monthColW / 2;
+    if (!mRec || mRec.mmsl === null) {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      doc.text('-', cellCenterX, mmslY + 4.35, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(0, 0, 0);
+      continue;
+    }
     const daysInMonth = new Date(settings.year, m, 0).getDate();
     const isPartial = mRec.validDaysCount < daysInMonth;
     const text = isPartial ? `(${mRec.mmsl.toFixed(1)})` : mRec.mmsl.toFixed(1);
@@ -374,19 +389,25 @@ function renderDailyMonthlyMeanPdfPage(
   doc.setLineWidth(0.55);
   doc.rect(colX0, startY, totalW, fullTableH + ymslBoxH);
 
+  // Label + nilai YMSL diletakkan di tengah kotak
+  const label = 'Yearly Mean Sea Level (YMSL)';
+  const valueText = station.ymsl !== null ? `${station.ymsl.toFixed(1)} ${settings.unit}` : '---';
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(10);
+  const labelWidth = doc.getTextWidth(label);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  const valueWidth = doc.getTextWidth(valueText);
+  const ymslGap = 3.5;
+  const ymslStartX = colX0 + (totalW - (labelWidth + ymslGap + valueWidth)) / 2;
+
   doc.setFont('courier', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 41, 59);
-  const label = 'Yearly Mean Sea Level (YMSL)';
-  const labelWidth = doc.getTextWidth(label);
-  doc.text(label, colX0 + 8, ymslBoxY + 10.6);
+  doc.text(label, ymslStartX, ymslBoxY + 10.6);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(0, 0, 0);
-  doc.text(
-    station.ymsl !== null ? `${station.ymsl.toFixed(1)} ${settings.unit}` : '---',
-    colX0 + 8 + labelWidth + 3.5,
-    ymslBoxY + 10.8
-  );
+  doc.text(valueText, ymslStartX + labelWidth + ymslGap, ymslBoxY + 10.8);
 }
