@@ -277,7 +277,7 @@ function layoutMainModern(r,f,cfg,page){
   var by={};H.forEach(function(h){by[h.sym]=h});
   var amp=function(n){return by[n]?by[n].H:0},F=(amp('K1')+amp('O1'))/((amp('M2')+amp('S2'))||1);
   o.push(TX(15,90.5,'HARMONIC CONSTANTS','bold',12,INK));
-  o.push(TX(195,90.5,'NUMBER OF CONSTITUENTS : '+H.length,'bold',10,BLUE,'right'));
+  o.push(TX(195,90.5,'TOTAL OF CONSTITUENTS : '+H.length,'bold',10,BLUE,'right'));
   var half=Math.ceil(H.length/2),hy=95,hh=7.5,step=H.length>60?5.0:5.3,W=[22,22,22,22];
   [[15,H.slice(0,half)],[108,H.slice(half)]].forEach(function(g){
     var x0=g[0],rows=g[1],w=87,cw=w/4,yb=hy+hh+rows.length*step;
