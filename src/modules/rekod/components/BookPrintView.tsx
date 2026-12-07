@@ -88,7 +88,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
           return (
             <section
               key={`hourly-${monthNum}`}
-              className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[105px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[21mm]' : 'print:min-h-0 print:pb-[11mm]'}`}
+              className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[160px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[34mm]' : 'print:min-h-0 print:pb-[24mm]'}`}
             >
               <div className="flex-1 flex flex-col">
                 {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
@@ -183,7 +183,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
         {/* PAGE 13: ARAS LAUT MIN HARIAN DAN BULANAN / DAILY AND MONTHLY MEAN SEA LEVELS */}
         <section
           key="daily-monthly-mean"
-          className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[105px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[21mm]' : 'print:min-h-0 print:pb-[11mm]'}`}
+          className={`relative bg-white py-8 pl-12 pr-5 sm:pt-10 sm:pb-[160px] sm:pl-[117px] sm:pr-[47px] rounded-xl shadow-md border border-slate-300 min-h-[1120px] flex flex-col justify-between text-black page-break print:shadow-none print:border-none print:m-0 print:p-0 print:w-full ${pn.enabled ? 'print:min-h-[277mm] print:pb-[34mm]' : 'print:min-h-0 print:pb-[24mm]'}`}
         >
           <div>
             {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
