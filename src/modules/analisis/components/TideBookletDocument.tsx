@@ -66,18 +66,6 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             </h2>
           </div>
 
-          {/* Subheader Metadata */}
-          <div
-            className="flex items-end justify-between text-[12px] sm:text-[13px]"
-            style={{ color: '#000000' }}
-          >
-            <div className="font-bold uppercase">
-              YEAR: <span className="tabular-nums">{yearData.year}</span>
-            </div>
-            <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
-              <div className="font-bold uppercase tracking-wide">(UNIT IN CENTIMETRES)</div>
-            </div>
-          </div>
 
           {/* Table 1: Tertinggi & Terendah */}
           <div
@@ -203,18 +191,6 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             </h2>
           </div>
 
-          {/* Subheader Metadata */}
-          <div
-            className="flex items-end justify-between text-[12px] sm:text-[13px]"
-            style={{ color: '#000000' }}
-          >
-            <div className="font-bold uppercase">
-              YEAR: <span className="tabular-nums">{yearData.year}</span>
-            </div>
-            <div className="text-right text-[11px] sm:text-[11.5px] leading-tight">
-              <div className="font-bold uppercase tracking-wide">(UNIT IN CENTIMETRES)</div>
-            </div>
-          </div>
 
           {/* Table 2: Means with MIN column */}
           <div
@@ -318,13 +294,6 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
             </h2>
           </div>
 
-          {/* Subheader Year Centered */}
-          <div
-            className="text-center font-bold text-[12px] sm:text-[13px] tracking-wide"
-            style={{ color: '#1a2b44' }}
-          >
-            YEAR : <span className="tabular-nums">{yearData.year}</span>
-          </div>
 
           {/* Vector SVG Line Chart */}
           <div className="px-2 pt-1">

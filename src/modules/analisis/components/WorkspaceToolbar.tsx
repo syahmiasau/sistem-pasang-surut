@@ -80,9 +80,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
           <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 ml-2">
             <span>{yearData.totalValidDays} Hari Sah</span>
             <span aria-hidden="true">·</span>
-            <span>Purata Tahunan: <strong className="text-slate-800 tabular-nums">{yearData.annualMeanM ?? '-'} m</strong></span>
+            <span>Purata Tahunan: <strong className="text-slate-800 tabular-nums">{yearData.annualMeanM !== null ? `${(yearData.annualMeanM * 100).toFixed(1)} cm` : '-'}</strong></span>
             <span aria-hidden="true">·</span>
-            <span>Tertinggi: <strong className="text-slate-800 tabular-nums">{yearData.annualHighestM ?? '-'} m</strong></span>
+            <span>Tertinggi: <strong className="text-slate-800 tabular-nums">{yearData.annualHighestM !== null ? `${(yearData.annualHighestM * 100).toFixed(0)} cm` : '-'}</strong></span>
             {incompleteCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>

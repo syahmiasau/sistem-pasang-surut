@@ -155,30 +155,32 @@ export async function exportDocumentToPdf(
 }
 
 export function exportSummaryToCsv(yearData: YearDataset, stationName: string): void {
+  // Nilai dalam sentimeter, teks dalam bahasa Inggeris — sama dengan buku
+  const cm = (v: number | null, dec: number) => (v !== null ? (v * 100).toFixed(dec) : '-');
   const months = yearData.monthlySummaries;
-  const headers = ['BULAN', 'TERTINGGI (m)', 'TERENDAH (m)', 'MIN BULANAN (m)', 'BIL HARI SAH', 'STATUS'];
+  const headers = ['MONTH', 'HIGHEST', 'LOWEST', 'MONTHLY MEAN', 'VALID DAYS', 'STATUS'];
 
   const rows = months.map(m => [
-    m.monthNameMs,
-    m.highestM !== null ? m.highestM.toFixed(2) : '-',
-    m.lowestM !== null ? m.lowestM.toFixed(2) : '-',
-    m.meanM !== null ? m.meanM.toFixed(3) : '-',
+    m.monthNameEn,
+    cm(m.highestM, 0),
+    cm(m.lowestM, 0),
+    m.isIncomplete && m.meanM !== null ? `(${cm(m.meanM, 1)})` : cm(m.meanM, 1),
     m.validDays.toString(),
-    m.isIncomplete ? 'Data Tidak Lengkap' : 'Lengkap'
+    m.isIncomplete ? 'Incomplete' : 'Complete'
   ]);
 
   rows.push([
-    'PURATA TAHUNAN (MIN)',
-    yearData.annualHighestM !== null ? yearData.annualHighestM.toFixed(2) : '-',
-    yearData.annualLowestM !== null ? yearData.annualLowestM.toFixed(2) : '-',
-    yearData.annualMeanM !== null ? yearData.annualMeanM.toFixed(3) : '-',
+    'ANNUAL',
+    cm(yearData.annualHighestM, 0),
+    cm(yearData.annualLowestM, 0),
+    cm(yearData.annualMeanM, 1),
     yearData.totalValidDays.toString(),
     '-'
   ]);
 
   const csvContent = [
-    `STESEN: ${stationName.toUpperCase()}`,
-    `TAHUN: ${yearData.year}`,
+    `STATION: ${stationName.toUpperCase()}`,
+    `YEAR: ${yearData.year}`,
     '',
     headers.join(','),
     ...rows.map(r => r.map(c => `"${c}"`).join(','))
@@ -188,7 +190,7 @@ export function exportSummaryToCsv(yearData: YearDataset, stationName: string): 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', `Ringkasan_Tides_${stationName.replace(/\s+/g, '_')}_${yearData.year}.csv`);
+  link.setAttribute('download', `Tide_Summary_${stationName.replace(/\s+/g, '_')}_${yearData.year}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

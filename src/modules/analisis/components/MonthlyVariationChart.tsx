@@ -193,22 +193,6 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
           );
         })}
 
-        {/* Annual Mean Sea Level (MSL) — garis titik-titik biru */}
-        {annualMeanY !== null && (
-          <line
-            x1={paddingLeft}
-            y1={annualMeanY}
-            x2={width - paddingRight}
-            y2={annualMeanY}
-            stroke={MSL_BLUE}
-            strokeWidth="2"
-            strokeDasharray="0.1 5"
-            strokeLinecap="round"
-          >
-            <title>{`MSL: ${annualMeanM?.toFixed(1)} cm`}</title>
-          </line>
-        )}
-
         {/* Connecting Data Line */}
         {pathD && (
           <path
@@ -219,6 +203,22 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
             strokeLinejoin="round"
             strokeLinecap="round"
           />
+        )}
+
+        {/* Annual Mean Sea Level (MSL) — garis putus-putus biru tebal, di atas garis data
+            (titik bulat sifar-panjang sebelum ini hilang dalam tangkapan PDF) */}
+        {annualMeanY !== null && (
+          <line
+            x1={paddingLeft}
+            y1={annualMeanY}
+            x2={width - paddingRight}
+            y2={annualMeanY}
+            stroke={MSL_BLUE}
+            strokeWidth="2.5"
+            strokeDasharray="8 5"
+          >
+            <title>{`MSL: ${annualMeanM?.toFixed(1)} cm`}</title>
+          </line>
         )}
 
         {/* Data Points (Solid Dark Navy/Black Circles) with values on hover */}
@@ -269,9 +269,8 @@ export const MonthlyVariationChart: React.FC<MonthlyVariationChartProps> = ({
                 x2={cx + 118}
                 y2={ly}
                 stroke={MSL_BLUE}
-                strokeWidth="2"
-                strokeDasharray="0.1 5"
-                strokeLinecap="round"
+                strokeWidth="2.5"
+                strokeDasharray="8 5"
               />
               <text x={cx + 126} y={ly + 4} fill={MSL_BLUE}>
                 {`MSL (annual mean${annualMeanM !== null ? ` = ${annualMeanM.toFixed(1)} cm` : ''})`}
