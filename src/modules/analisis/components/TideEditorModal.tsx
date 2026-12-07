@@ -134,7 +134,7 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
                 Jadual Nilai Bulanan ({yearData.year})
               </h3>
               <span className="text-[11px] text-slate-500">
-                Peringatan: Nilai dalam meter (m). Tandakan 'Tidak Lengkap' untuk meletakkan kurungan ( ).
+                Peringatan: Nilai dalam sentimeter (cm), sama seperti buku. Tandakan 'Tidak Lengkap' untuk meletakkan kurungan ( ).
               </span>
             </div>
 
@@ -143,9 +143,9 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
                 <thead className="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold">
                   <tr>
                     <th className="py-2.5 px-3">Bulan</th>
-                    <th className="py-2.5 px-3">Tertinggi (m)</th>
-                    <th className="py-2.5 px-3">Terendah (m)</th>
-                    <th className="py-2.5 px-3">Min Bulanan (m)</th>
+                    <th className="py-2.5 px-3">Tertinggi (cm)</th>
+                    <th className="py-2.5 px-3">Terendah (cm)</th>
+                    <th className="py-2.5 px-3">Min Bulanan (cm)</th>
                     <th className="py-2.5 px-3 text-center">Tanda Tidak Lengkap ( )</th>
                   </tr>
                 </thead>
@@ -158,13 +158,13 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
                       <td className="py-2 px-3">
                         <input
                           type="number"
-                          step="0.01"
-                          value={m.highestM ?? ''}
+                          step="1"
+                          value={m.highestM !== null ? Number((m.highestM * 100).toFixed(0)) : ''}
                           onChange={(e) =>
                             handleMonthChange(
                               idx,
                               'highestM',
-                              e.target.value === '' ? null : parseFloat(e.target.value)
+                              e.target.value === '' ? null : Number((parseFloat(e.target.value) / 100).toFixed(2))
                             )
                           }
                           className="w-24 px-2 py-1 text-xs border border-slate-300 rounded tabular-nums"
@@ -173,13 +173,13 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
                       <td className="py-2 px-3">
                         <input
                           type="number"
-                          step="0.01"
-                          value={m.lowestM ?? ''}
+                          step="1"
+                          value={m.lowestM !== null ? Number((m.lowestM * 100).toFixed(0)) : ''}
                           onChange={(e) =>
                             handleMonthChange(
                               idx,
                               'lowestM',
-                              e.target.value === '' ? null : parseFloat(e.target.value)
+                              e.target.value === '' ? null : Number((parseFloat(e.target.value) / 100).toFixed(2))
                             )
                           }
                           className="w-24 px-2 py-1 text-xs border border-slate-300 rounded tabular-nums"
@@ -188,13 +188,13 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
                       <td className="py-2 px-3">
                         <input
                           type="number"
-                          step="0.001"
-                          value={m.meanM ?? ''}
+                          step="0.1"
+                          value={m.meanM !== null ? Number((m.meanM * 100).toFixed(1)) : ''}
                           onChange={(e) =>
                             handleMonthChange(
                               idx,
                               'meanM',
-                              e.target.value === '' ? null : parseFloat(e.target.value)
+                              e.target.value === '' ? null : Number((parseFloat(e.target.value) / 100).toFixed(3))
                             )
                           }
                           className="w-28 px-2 py-1 text-xs border border-slate-300 rounded tabular-nums"
