@@ -18,6 +18,8 @@ import { readShd, summarise, ShdStation } from './shdLevels.ts';
 import { deleteStation, exportStations, importStations, loadStations, SavedStation, upsertStation } from './stations.ts';
 // Carlito = klon Calibri berlesen terbuka (OFL) dengan lebar huruf yang sama.
 import carlitoUrl from './assets/Carlito-Regular.ttf?url';
+import carlitoBoldUrl from '../../assets/fonts/Carlito-Bold.ttf?url';
+import carlitoItalicUrl from '../../assets/fonts/Carlito-Italic.ttf?url';
 import sceneSvg from './assets/scene.svg?raw';
 
 const STORAGE_KEY = 'tide-editor-calibri-v4';
@@ -28,7 +30,7 @@ const MM = 72 / 25.4;
 
 const LEVEL_LABELS = ['Bench Mark (BM)', 'EHW', 'MHWS', 'MHWN', 'MSL*', 'LSD', 'MLWN', 'MLWS', 'Datum Level', 'ELW', 'Chart Datum (TLDM)', 'Zero of Tide Gauge'];
 const FONT_SPECS: Record<FontKey, string> = {
-  title: 'Tajuk utama', subtitle: 'Subtajuk', english: 'Subtajuk Inggeris',
+  title: 'Tajuk (tebal)', subtitle: 'Subtajuk lama', english: 'Subtajuk (condong)',
   values: 'Nilai ketinggian', labels: 'Nama aras', note: 'Nota bawah',
 };
 
@@ -116,27 +118,49 @@ function loadInitial(): FormState {
  * (Local Font Access API — Chrome/Edge, pengguna akan diminta kebenaran sekali).
  * Pulangkan null jika tidak disokong / tidak dibenarkan / tiada Calibri.
  */
-async function localCalibriBase64(): Promise<string | null> {
+type FontStyleKey = 'normal' | 'bold' | 'italic';
+const CALIBRI_PS: Record<FontStyleKey, string> = { normal: 'Calibri', bold: 'Calibri-Bold', italic: 'Calibri-Italic' };
+const CARLITO_URL: Record<FontStyleKey, string> = { normal: carlitoUrl, bold: carlitoBoldUrl, italic: carlitoItalicUrl };
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const url = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+  return url.split(',')[1];
+}
+
+async function localCalibriSet(): Promise<Partial<Record<FontStyleKey, string>>> {
+  const out: Partial<Record<FontStyleKey, string>> = {};
   try {
     const q = (window as any).queryLocalFonts;
-    if (typeof q !== 'function') return null;
-    const fonts: any[] = await q({ postscriptNames: ['Calibri'] });
-    const font = fonts.find((f) => f.postscriptName === 'Calibri');
-    if (!font) return null;
-    const blob: Blob = await font.blob();
-    const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-    // Hanya TrueType (0x00010000) yang disokong oleh jsPDF
-    if (!(head[0] === 0 && head[1] === 1 && head[2] === 0 && head[3] === 0)) return null;
-    const url = await new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result));
-      r.onerror = reject;
-      r.readAsDataURL(blob);
-    });
-    return url.split(',')[1];
-  } catch {
-    return null;
+    if (typeof q !== 'function') return out;
+    const fonts: any[] = await q({ postscriptNames: Object.values(CALIBRI_PS) });
+    for (const key of Object.keys(CALIBRI_PS) as FontStyleKey[]) {
+      const font = fonts.find((f) => f.postscriptName === CALIBRI_PS[key]);
+      if (!font) continue;
+      const blob: Blob = await font.blob();
+      const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      // Hanya TrueType (0x00010000) yang disokong oleh jsPDF
+      if (head[0] === 0 && head[1] === 1 && head[2] === 0 && head[3] === 0) out[key] = await blobToBase64(blob);
+    }
+  } catch { /* tidak disokong / tidak dibenarkan */ }
+  return out;
+}
+
+/**
+ * Fon untuk PDF/SVG/PNG: Calibri komputer (Regular, Bold, Italic) jika ada,
+ * jika tidak Carlito bagi gaya yang tiada.
+ */
+async function calibriFontSet(): Promise<{ set: Record<FontStyleKey, string>; local: boolean }> {
+  const local = await localCalibriSet();
+  const set = {} as Record<FontStyleKey, string>;
+  for (const key of Object.keys(CARLITO_URL) as FontStyleKey[]) {
+    set[key] = local[key] ?? (await toDataUrl(CARLITO_URL[key])).split(',')[1];
   }
+  return { set, local: !!local.normal };
 }
 
 async function toDataUrl(url: string): Promise<string> {
@@ -197,8 +221,14 @@ export default function InfografikApp() {
   // Fon Calibri: guna Calibri komputer jika ada, jika tidak Carlito (metrik sama)
   useEffect(() => {
     try {
-      const face = new FontFace(FONT_FAMILY, `local('Calibri'), local('Calibri Regular'), url(${carlitoUrl})`);
-      face.load().then((f) => { (document.fonts as any).add(f); setForm((s) => ({ ...s })); }).catch(() => {});
+      const faces = [
+        new FontFace(FONT_FAMILY, `local('Calibri'), local('Calibri Regular'), url(${carlitoUrl})`),
+        new FontFace(FONT_FAMILY, `local('Calibri Bold'), local('Calibri-Bold'), url(${carlitoBoldUrl})`, { weight: 'bold' }),
+        new FontFace(FONT_FAMILY, `local('Calibri Italic'), local('Calibri-Italic'), url(${carlitoItalicUrl})`, { style: 'italic' }),
+      ];
+      Promise.all(faces.map((face) => face.load().then((f) => (document.fonts as any).add(f))))
+        .then(() => setForm((s) => ({ ...s })))
+        .catch(() => {});
     } catch { /* pelayar lama */ }
   }, []);
 
@@ -289,11 +319,8 @@ export default function InfografikApp() {
     let host: HTMLDivElement | null = null;
     try {
       const d = configFromForm(form);
-      const localCalibri = await localCalibriBase64();
-      const [{ jsPDF }, { svg2pdf }, fontB64] = await Promise.all([
-        import('jspdf'), import('svg2pdf.js'),
-        localCalibri ? Promise.resolve(localCalibri) : toDataUrl(carlitoUrl).then((u) => u.split(',')[1]),
-      ]);
+      const [{ jsPDF }, { svg2pdf }, fontSet] = await Promise.all([import('jspdf'), import('svg2pdf.js'), calibriFontSet()]);
+      const localCalibri = fontSet.local;
       const r = renderSvg(d, sceneSvg, { idPrefix: 'ifg-pdf-' });
       host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;';
@@ -301,12 +328,14 @@ export default function InfografikApp() {
       document.body.appendChild(host);
       const svgEl = host.querySelector('svg')!;
       const doc = new jsPDF({ unit: 'pt', format: [PAGE_W, PAGE_H], orientation: 'portrait', compress: true });
-      doc.addFileToVFS('Calibri.ttf', fontB64);
-      doc.addFont('Calibri.ttf', FONT_FAMILY, 'normal');
+      for (const key of Object.keys(fontSet.set) as FontStyleKey[]) {
+        doc.addFileToVFS(`Calibri-${key}.ttf`, fontSet.set[key]);
+        doc.addFont(`Calibri-${key}.ttf`, FONT_FAMILY, key);
+      }
       doc.setFont(FONT_FAMILY, 'normal');
       await svg2pdf(svgEl, doc, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
       doc.setProperties({
-        title: `${r.config.title} - Aras Pasang Surut`,
+        title: `${r.config.title} - ${r.config.english || 'Tidal Levels'}`,
         subject: 'A4; margin jilidan kiri 30 mm; jarak aras skematik',
       });
       doc.save(`${safeName(r.config.title)}_A4.pdf`);
@@ -492,7 +521,7 @@ export default function InfografikApp() {
     let url = '';
     try {
       const d = configFromForm(form);
-      const font = (await localCalibriBase64()) ?? (await toDataUrl(carlitoUrl)).split(',')[1];
+      const font = (await calibriFontSet()).set;
       const r = renderSvg(d, sceneSvg, { idPrefix: 'ifg-x-' });
       const text = standaloneSvg(r.svg, font);
       const svgBlob = new Blob([text], { type: 'image/svg+xml' });
@@ -701,12 +730,11 @@ export default function InfografikApp() {
           )}
 
           <h2 className="font-bold text-[15px] mb-3">1. Tajuk infografik</h2>
-          <label className="block text-xs text-slate-600 mt-3 mb-1">Tajuk utama</label>
+          <p className="text-[11px] text-slate-500 -mt-1 mb-2">Gaya buku seperti Harmonik: tajuk tebal, subtajuk condong dan garisan berganda. Teks rajah dalam bahasa Inggeris.</p>
+          <label className="block text-xs text-slate-600 mt-3 mb-1">Tajuk (cth. nama stesen)</label>
           <input className={inputCls} maxLength={90} value={form.title} onChange={(e) => update('title', e.target.value)} />
-          <label className="block text-xs text-slate-600 mt-3 mb-1">Subtajuk</label>
-          <input className={inputCls} maxLength={90} value={form.subtitle} onChange={(e) => update('subtitle', e.target.value)} />
-          <label className="block text-xs text-slate-600 mt-3 mb-1">Subtajuk Bahasa Inggeris</label>
-          <input className={inputCls} maxLength={90} value={form.english} onChange={(e) => update('english', e.target.value)} />
+          <label className="block text-xs text-slate-600 mt-3 mb-1">Subtajuk (bahasa Inggeris)</label>
+          <input className={inputCls} maxLength={90} placeholder="TIDAL LEVELS" value={form.english} onChange={(e) => update('english', e.target.value)} />
 
           <h2 className="font-bold text-[15px] mt-6 mb-2">2. Nama aras dan ketinggian cerapan <small className="font-normal">(meter)</small></h2>
           {KEYS.map((k, i) => (
@@ -774,7 +802,7 @@ export default function InfografikApp() {
           <details className="mt-4" open>
             <summary className="text-[13px] cursor-pointer font-semibold">Saiz fon</summary>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
-              {(Object.keys(FONT_SPECS) as FontKey[]).map((k) => (
+              {(Object.keys(FONT_SPECS) as FontKey[]).filter((k) => k !== 'subtitle').map((k) => (
                 <div key={k}>
                   <label className="block text-[11px] text-slate-500 mt-1 mb-0.5">{FONT_SPECS[k]}</label>
                   <input

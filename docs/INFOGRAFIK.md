@@ -6,7 +6,9 @@ kabin, jeti, tiang, BM, telaga) ialah vektor dalam `src/modules/infografik/asset
 
 ## Panduan pengguna
 
-- Sunting tajuk utama dan kedua-dua subtajuk. Seret kumpulan tajuk dalam pratonton untuk
+- Tajuk gaya buku (seperti Harmonik): tajuk tebal, subtajuk condong (bahasa Inggeris, lalai *TIDAL LEVELS*) dan garisan berganda.
+  Semua teks rajah dalam bahasa Inggeris; nama bulan dan nota Melayu lama ditukar secara automatik semasa dicetak.
+- Sunting tajuk dan subtajuk. Seret kumpulan tajuk dalam pratonton untuk
   mengalihkan ketiga-tiga baris bersama (kekunci anak panah juga boleh; Shift = 10 mata).
 - Sunting nama dan nilai setiap aras. Tarikh EHW/ELW mempunyai ruangan sendiri.
 - **Tambah jenis aras**: sehingga enam aras tambahan.
@@ -25,8 +27,8 @@ Klik **Isi daripada fail SHD** dan pilih fail SHD JUPEM (cth. `SHD22_Langkawi.TX
 | Medan | Kaedah |
 |---|---|
 | MSL | Purata aras laut min bulanan (MMSL) bagi semua bulan yang mempunyai data dalam julat tahun dipilih |
-| EHW / ELW | Bacaan sejam tertinggi / terendah, berserta bulan dan tahun (cth. *Mei 2022*) |
-| Nota | `* Diperolehi hasil dari cerapan selama N tahun ( Y1 - Y2 ).` |
+| EHW / ELW | Bacaan sejam tertinggi / terendah, berserta bulan dan tahun (cth. *May 2022*) |
+| Nota | `* Derived from N years of observations ( Y1 - Y2 ).` |
 | Tajuk | Nama stesen daripada kod SHD (pilihan, tidak ditanda secara lalai) |
 
 Pilih julat tahun (tahun dengan kurang 180 hari sah tidak dicadangkan), tanda medan yang mahu diisi, kemudian
@@ -99,7 +101,7 @@ sama selepas pembundaran kepada tiga tempat perpuluhan.
 
 | Saiz fon | Min | Maks | Lalai |
 |---|---|---|---|
-| `title` | 16 | 30 | 23 |
+| `title` | 16 | 30 | 23.75 (= 20.16 pt) |
 | `subtitle` | 10 | 20 | 14 |
 | `english` | 9 | 16 | 12 |
 | `values` | 8 | 14 | 10 |

@@ -24,7 +24,7 @@ const VALUES = [5.545, 4.04, 3.61, 2.64, 2.235, 2.128, 1.91, 1.0, 0.755, 0.62, 0
 export type FontKey = 'title' | 'subtitle' | 'english' | 'values' | 'labels' | 'note';
 /** [minimum, maksimum, lalai] — sama seperti Editor v4 (defaults.json). */
 export const FONT_LIMITS: Record<FontKey, [number, number, number]> = {
-  title: [16, 30, 23],
+  title: [16, 30, 23.75], // 23.75 × S = 20.16 pt — sama dengan tajuk halaman buku
   subtitle: [10, 20, 14],
   english: [9, 16, 12],
   values: [8, 14, 10],
@@ -54,12 +54,12 @@ const zip = <V,>(vals: readonly V[]) =>
 
 export const DEFAULT: InfografikConfig = {
   title: 'PULAU LANGKAWI',
-  subtitle: 'Aras Pasang Surut',
-  english: 'Tidal Levels',
+  subtitle: '',
+  english: 'TIDAL LEVELS',
   bm_label: NAMES[0],
-  ehw_date: 'Ogos 2018',
-  elw_date: 'Mac 2018',
-  note: '* Diperolehi hasil dari cerapan selama 33 tahun ( 1986 - 2018 ).',
+  ehw_date: 'August 2018',
+  elw_date: 'March 2018',
+  note: '* Derived from 33 years of observations ( 1986 - 2018 ).',
   level_names: zip(NAMES),
   values: zip(VALUES),
   fonts: Object.fromEntries(Object.entries(FONT_LIMITS).map(([k, v]) => [k, v[2]])) as Record<FontKey, number>,
@@ -85,11 +85,24 @@ const py = (y: number) => TY - YS * y;
 // geometry.json (Editor v4): garis dasar tajuk, nota dan label BM dalam koordinat halaman
 const GEOM = {
   bm: [179.43560791015625, 237.89593505859375],
-  title: [256.63201904296875, 112.6666259765625],
-  subtitle: [286.8291931152344, 136.43438720703125],
-  english: [306.4792175292969, 152.56256103515625],
   note: [86.73707580566406, 743.2802734375],
 } as const;
+
+/**
+ * Jalur tajuk gaya buku (sama seperti Harmonik / "TABLE OF HOURLY HEIGHTS"):
+ * tajuk tebal garis dasar 21 mm, baris kedua condong 25 mm, garisan tebal 0.8 mm
+ * pada 27 mm dan garisan nipis 0.2 mm pada 28.2 mm, dari 30 mm hingga 198 mm.
+ */
+export const BAND = {
+  x0: 30 * (72 / 25.4),
+  x1: 198 * (72 / 25.4),
+  titleBase: 21 * (72 / 25.4),
+  subBase: 25 * (72 / 25.4),
+  rule1: 27 * (72 / 25.4),
+  rule1W: 0.8 * (72 / 25.4),
+  rule2: 28.2 * (72 / 25.4),
+  rule2W: 0.2 * (72 / 25.4),
+};
 
 // Julat menegak susunan aras (unit sumber)
 const LOW = 190;
@@ -204,22 +217,28 @@ export interface TitleGeometry {
   center: number;
 }
 
-const TITLE_KEYS = ['title', 'subtitle', 'english'] as const;
+/** Baris tajuk yang dicetak: tajuk utama (tebal) dan subtajuk Inggeris (condong). */
+const TITLE_KEYS = ['title', 'english'] as const;
+const BOLD_WIDTH = 1.06; // Calibri Bold ~6% lebih lebar daripada Regular
+
+const titleBaseline = (k: (typeof TITLE_KEYS)[number]) => (k === 'title' ? BAND.titleBase : BAND.subBase);
 
 export function titleGeometry(cfg: InfografikConfig): TitleGeometry {
-  const center = (30 * MM + PAGE_W - 7 * MM) / 2;
+  const center = (BAND.x0 + BAND.x1) / 2;
   const rects = TITLE_KEYS.filter((k) => cfg[k]).map((k) => {
     const size = cfg.fonts[k] * S;
-    const w = stringWidth(cfg[k], size);
-    const baseline = GEOM[k][1];
+    const w = stringWidth(cfg[k], size) * (k === 'title' ? BOLD_WIDTH : 1);
+    const baseline = titleBaseline(k);
     return [center - w / 2, baseline - size * 0.75, center + w / 2, baseline + size * 0.25];
   });
+  // Garisan berganda termasuk dalam kumpulan tajuk
+  rects.push([BAND.x0, BAND.rule1 - BAND.rule1W / 2, BAND.x1, BAND.rule2 + BAND.rule2W / 2]);
   const g = [
     Math.min(...rects.map((r) => r[0])), Math.min(...rects.map((r) => r[1])),
     Math.max(...rects.map((r) => r[2])), Math.max(...rects.map((r) => r[3])),
   ] as [number, number, number, number];
   const x = Math.max(30 * MM - g[0], Math.min(PAGE_W - 7 * MM - g[2], Number(cfg.title_offset?.x) || 0));
-  const y = Math.max(15 * MM - g[1], Math.min(PAGE_H - 15 * MM - g[3], Number(cfg.title_offset?.y) || 0));
+  const y = Math.max(10 * MM - g[1], Math.min(PAGE_H - 15 * MM - g[3], Number(cfg.title_offset?.y) || 0));
   return { offset: { x, y }, rect: [g[0] + x, g[1] + y, g[2] + x, g[3] + y], baseRect: g, center };
 }
 
@@ -260,9 +279,33 @@ const f = (n: number) => (Math.abs(n) < 1e-9 ? '0' : Number(n.toFixed(4)).toStri
 const rectEl = (x: number, y: number, w: number, h: number, fill: string) =>
   `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}"/>`;
 
-const textEl = (t: string, x: number, y: number, size: number, anchor: 'start' | 'middle' | 'end' = 'start', fill = '#000000') =>
+const textEl = (
+  t: string, x: number, y: number, size: number, anchor: 'start' | 'middle' | 'end' = 'start', fill = '#000000',
+  style: { bold?: boolean; italic?: boolean } = {},
+) =>
   `<text x="${f(x)}" y="${f(y)}" font-family="${FONT_FAMILY}" font-size="${f(size)}" fill="${fill}"` +
+  `${style.bold ? ' font-weight="bold"' : ''}${style.italic ? ' font-style="italic"' : ''}` +
   `${anchor === 'start' ? '' : ` text-anchor="${anchor}"`} xml:space="preserve">${esc(t)}</text>`;
+
+// Teks rajah dalam bahasa Inggeris: tukar nama bulan & nota Melayu lama secara automatik
+const MONTHS_MS_EN: Record<string, string> = {
+  januari: 'January', februari: 'February', mac: 'March', april: 'April', mei: 'May', jun: 'June',
+  julai: 'July', ogos: 'August', september: 'September', oktober: 'October', november: 'November', disember: 'December',
+};
+export function toEnglishDate(t: string): string {
+  return t.replace(/[A-Za-z]+/g, (w) => {
+    const en = MONTHS_MS_EN[w.toLowerCase()];
+    if (!en) return w;
+    return w === w.toUpperCase() && w.length > 1 ? en.toUpperCase() : en;
+  });
+}
+export function toEnglishNote(t: string): string {
+  const m = /^\*\s*Diperolehi hasil dari cerapan selama\s+(\d+)\s+tahun\s*\(\s*(\d{4})\s*(?:-\s*(\d{4})\s*)?\)\s*\.?\s*$/i.exec(t.trim());
+  if (!m) return t;
+  const n = Number(m[1]);
+  const span = m[3] ? `${m[2]} - ${m[3]}` : m[2];
+  return `* Derived from ${n} year${n === 1 ? '' : 's'} of observations ( ${span} ).`;
+}
 
 /** Masukkan kandungan ke dalam kumpulan kosong `<g id="..." />` dalam scene.svg. */
 function fillGroup(svg: string, id: string, content: string): string {
@@ -298,7 +341,7 @@ export function renderSvg(data: any, scene: string, options: RenderOptions = {})
   // Teks yang dicetak (tarikh EHW/ELW dalam kurungan)
   const printed: Record<string, string> = {};
   for (const k of all) {
-    const date = k === 'ehw' ? cfg.ehw_date : k === 'elw' ? cfg.elw_date : '';
+    const date = toEnglishDate(k === 'ehw' ? cfg.ehw_date : k === 'elw' ? cfg.elw_date : '');
     printed[k] = names[k] + (date ? ` (${date})` : '');
   }
 
@@ -309,9 +352,11 @@ export function renderSvg(data: any, scene: string, options: RenderOptions = {})
   const right = labelX - 6 * S;
   if (right < px(390)) fail('Nama aras terlalu panjang. Ringkaskan nama atau pilih saiz fon lain.');
   for (const k of TITLE_KEYS) {
-    if (stringWidth(cfg[k], cfg.fonts[k] * S) > PAGE_W - 37 * MM) fail('Tajuk terlalu panjang pada saiz fon dipilih. Ringkaskan teks atau pilih saiz fon lain.');
+    const w = stringWidth(cfg[k], cfg.fonts[k] * S) * (k === 'title' ? BOLD_WIDTH : 1);
+    if (w > BAND.x1 - BAND.x0) fail('Tajuk terlalu panjang pada saiz fon dipilih. Ringkaskan teks atau pilih saiz fon lain.');
   }
-  if (GEOM.note[0] + stringWidth(cfg.note, cfg.fonts.note * S) > PAGE_W - 7 * MM) {
+  const note = toEnglishNote(cfg.note);
+  if (GEOM.note[0] + stringWidth(note, cfg.fonts.note * S) > PAGE_W - 7 * MM) {
     fail('Nota bawah terlalu panjang pada saiz fon dipilih. Ringkaskan nota atau pilih saiz fon lain.');
   }
 
@@ -346,14 +391,19 @@ export function renderSvg(data: any, scene: string, options: RenderOptions = {})
 
   // Tajuk (kumpulan tiga baris — boleh diseret)
   const title = titleGeometry(cfg);
+  const tx = title.center + title.offset.x, ty = title.offset.y;
   const titles = TITLE_KEYS.filter((k) => cfg[k]).map((k) =>
-    textEl(cfg[k], title.center + title.offset.x, GEOM[k][1] + title.offset.y, cfg.fonts[k] * S, 'middle', '#222222'));
+    textEl(cfg[k], tx, titleBaseline(k) + ty, cfg.fonts[k] * S, 'middle', k === 'title' ? '#000000' : '#333333',
+      k === 'title' ? { bold: true } : { italic: true }));
+  // Garisan berganda gaya buku di bawah tajuk
+  titles.push(rectEl(BAND.x0 + title.offset.x, BAND.rule1 - BAND.rule1W / 2 + ty, BAND.x1 - BAND.x0, BAND.rule1W, '#000000'));
+  titles.push(rectEl(BAND.x0 + title.offset.x, BAND.rule2 - BAND.rule2W / 2 + ty, BAND.x1 - BAND.x0, BAND.rule2W, '#000000'));
 
   let svg = scene.replace(/^\uFEFF?(<\?xml[^>]*>\s*)?/, '').trim();
   svg = fillGroup(svg, 'sea-bands', bands.join(''));
   svg = fillGroup(svg, 'reference-layer', refs.join(''));
   svg = fillGroup(svg, 'title-layer', `<g data-role="title">${titles.join('')}</g>`);
-  svg = fillGroup(svg, 'note-layer', textEl(cfg.note, GEOM.note[0], GEOM.note[1], cfg.fonts.note * S));
+  svg = fillGroup(svg, 'note-layer', textEl(note, GEOM.note[0], GEOM.note[1], cfg.fonts.note * S));
   // Paras air dalam telaga mengikut EHW
   const wellRe = /(<path\b[^>]*?\bd=")[^"]*("[^>]*\bid="well-water")/;
   if (wellRe.test(svg)) svg = svg.replace(wellRe, `$1M324.24 196.119H333.24V${f(Math.min(610, pos.ehw))}H324.24Z$2`);
@@ -404,8 +454,12 @@ export function checkLevels(cfg: { values: Record<LevelKey, number>; level_names
 // ---------------------------------------------------------------------------
 
 /** SVG kendiri: benamkan fon (base64 TTF) supaya paparan sama di mana-mana aplikasi. */
-export function standaloneSvg(svg: string, fontBase64: string): string {
-  const style = `<style>@font-face{font-family:${FONT_FAMILY};src:url(data:font/ttf;base64,${fontBase64}) format('truetype')}</style>`;
+export interface FontSet { normal: string; bold?: string; italic?: string }
+export function standaloneSvg(svg: string, fonts: string | FontSet): string {
+  const set: FontSet = typeof fonts === 'string' ? { normal: fonts } : fonts;
+  const face = (b64: string, weight: string, style: string) =>
+    `@font-face{font-family:${FONT_FAMILY};font-weight:${weight};font-style:${style};src:url(data:font/ttf;base64,${b64}) format('truetype')}`;
+  const style = `<style>${face(set.normal, 'normal', 'normal')}${set.bold ? face(set.bold, 'bold', 'normal') : ''}${set.italic ? face(set.italic, 'normal', 'italic') : ''}</style>`;
   const withNs = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   const out = withNs.includes('<defs>') ? withNs.replace('<defs>', `<defs>${style}`) : withNs.replace(/<svg[^>]*>/, (t) => `${t}<defs>${style}</defs>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n${out}`;
