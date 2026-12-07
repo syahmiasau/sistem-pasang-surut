@@ -2,22 +2,35 @@ import React from 'react';
 import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_MALAY } from '../utils/shdParser.ts';
+import { TableZoomControl, tableZoomStyle } from './TableZoomControl.tsx';
 
 interface DailyMonthlyMeanTableProps {
   data: StationYearData;
   settings: BookSettings;
+  /** Saiz jadual di skrin (1 = 100%) */
+  zoom?: number;
+  onZoomChange?: (zoom: number) => void;
 }
 
 export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
   data,
   settings,
+  zoom = 1,
+  onZoomChange,
 }) => {
   const daysList = Array.from({ length: 31 }, (_, i) => i + 1);
 
   return (
+    <div className="space-y-4">
+      {onZoomChange && (
+        <div className="no-print bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Saiz Jadual</span>
+          <TableZoomControl zoom={zoom} onZoomChange={onZoomChange} />
+        </div>
+      )}
     <div className="flex justify-center my-4">
       {/* Portrait Document Outer Wrapper matching exact reference layout */}
-      <div className="w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
+      <div style={tableZoomStyle(zoom)} className="table-zoom-frame w-full max-w-[820px] bg-white shadow-lg border border-slate-300 py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] text-black print:p-0 print:shadow-none print:border-none">
         {/* Tajuk halaman gaya HARMONIC ANALYSIS */}
         <BookPageTitle title="DAILY AND MONTHLY MEAN SEA LEVELS" contentTopMm={10.5} />
 
@@ -148,6 +161,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
           </span>
         </div>
       </div>
+    </div>
     </div>
   );
 };

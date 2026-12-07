@@ -12,6 +12,7 @@ import { DailyMonthlyMeanTable } from './components/DailyMonthlyMeanTable.tsx';
 import { HourlyHeightsTable } from './components/HourlyHeightsTable.tsx';
 import { TidalHydrograph } from './components/TidalHydrograph.tsx';
 import { BookPrintView } from './components/BookPrintView.tsx';
+import { useTableZoom } from './components/TableZoomControl.tsx';
 import { ShdUploadModal } from './components/ShdUploadModal.tsx';
 import { StationSettingsModal } from './components/StationSettingsModal.tsx';
 import { StationManagerModal } from './components/StationManagerModal.tsx';
@@ -27,6 +28,7 @@ export default function App() {
 
   const [activeStationKey, setActiveStationKey] = useState<string>('74061_2022');
   const [activeView, setActiveView] = useState<'hourly' | 'daily-monthly' | 'chart' | 'book-preview'>('hourly');
+  const [tableZoom, setTableZoom] = useTableZoom();
   const [selectedMonth, setSelectedMonth] = useState<number>(1); // January as in reference PDF
 
   // Modals
@@ -263,7 +265,12 @@ export default function App() {
       {/* Main Content Area */}
       <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
         {activeView === 'daily-monthly' && (
-          <DailyMonthlyMeanTable data={activeStation} settings={settings} />
+          <DailyMonthlyMeanTable
+            data={activeStation}
+            settings={settings}
+            zoom={tableZoom}
+            onZoomChange={setTableZoom}
+          />
         )}
 
         {activeView === 'hourly' && (
@@ -272,6 +279,8 @@ export default function App() {
             settings={settings}
             selectedMonth={selectedMonth}
             onMonthChange={setSelectedMonth}
+            zoom={tableZoom}
+            onZoomChange={setTableZoom}
           />
         )}
 
