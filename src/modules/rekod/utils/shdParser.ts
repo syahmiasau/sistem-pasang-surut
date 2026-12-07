@@ -64,14 +64,15 @@ export const MONTH_NAMES_ENGLISH = [
   'DECEMBER',
 ];
 
+/** Singkatan bulan dalam bahasa Inggeris untuk jadual & PDF (sebelum ini 'MAC' dan 'JULY'). */
 export const MONTH_ABBR_PDF = [
   'JAN',
   'FEB',
-  'MAC',
+  'MAR',
   'APR',
   'MAY',
   'JUN',
-  'JULY',
+  'JUL',
   'AUG',
   'SEP',
   'OCT',
