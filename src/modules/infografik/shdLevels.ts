@@ -11,7 +11,8 @@
 import { parseShdMultiStation } from '../rekod/utils/shdParser.ts';
 import type { StationYearData } from '../rekod/types/tide.ts';
 
-export const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+/** Nama bulan dalam bahasa Inggeris (teks rajah semuanya dalam bahasa Inggeris). */
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export interface ShdYear { year: number; validDays: number; totalDays: number }
 
@@ -40,11 +41,11 @@ export interface ShdSummary {
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
-/** "2022-05-17" → "Mei 2022" */
+/** "2022-05-17" → "May 2022" */
 export function monthLabel(date: string): string {
   const m = /^(\d{4})-(\d{1,2})/.exec(date);
   if (!m) return date;
-  return `${BULAN[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+  return `${MONTHS[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
 }
 
 /** Baca fail SHD; pulangkan senarai stesen (satu fail boleh mengandungi beberapa stesen). */
@@ -87,7 +88,7 @@ export function summarise(station: ShdStation, from = station.suggested[0], to =
   if (!mmsl.length || !max || !min) throw new Error('Fail SHD tidak mempunyai cerapan sah.');
   const first = chosen[0].year, last = chosen[chosen.length - 1].year;
   const yearCount = last - first + 1;
-  const span = yearCount === 1 ? `1 tahun ( ${first} )` : `${yearCount} tahun ( ${first} - ${last} )`;
+  const span = yearCount === 1 ? `1 year of observations ( ${first} )` : `${yearCount} years of observations ( ${first} - ${last} )`;
   return {
     stationId: station.stationId,
     stationName: station.stationName,
@@ -99,6 +100,6 @@ export function summarise(station: ShdStation, from = station.suggested[0], to =
     msl: round3(mmsl.reduce((a, b) => a + b, 0) / mmsl.length / 100),
     ehw: { value: round3(max.value / 100), label: monthLabel(max.date), date: max.date },
     elw: { value: round3(min.value / 100), label: monthLabel(min.date), date: min.date },
-    note: `* Diperolehi hasil dari cerapan selama ${span}.`,
+    note: `* Derived from ${span}.`,
   };
 }

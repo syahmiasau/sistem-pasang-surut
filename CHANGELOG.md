@@ -2,6 +2,19 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.3.0] — 2026-12-07
+
+### Diubah
+- **Infografik Aras — tajuk gaya buku** (sama seperti Harmonik / "TABLE OF HOURLY HEIGHTS"): tajuk Calibri tebal
+  20 pt, subtajuk condong, garisan tebal 0.8 mm dan garisan nipis 0.2 mm dari 30 mm hingga 198 mm.
+- **Teks rajah dalam bahasa Inggeris**: subtajuk lalai *TIDAL LEVELS*, nama bulan EHW/ELW (cth. *August 2018*), nota
+  *Derived from N years of observations*. Tetapan lama dalam bahasa Melayu ditukar secara automatik semasa dicetak;
+  subtajuk Melayu lama tidak lagi dicetak.
+- Isi daripada SHD menghasilkan bulan dan nota dalam bahasa Inggeris.
+- Pratonton, PDF, PNG dan SVG memuatkan Calibri Bold & Italic (Calibri komputer jika ada, jika tidak Carlito).
+- Semua tulisan aplikasi guna Calibri; Buku Rekod: `-` untuk nilai kosong dan YMSL di tengah; MSL T CURVE lebih tebal;
+  Harmonik: *TOTAL OF CONSTITUENTS*.
+
 ## [1.2.0] — 2026-12-04
 
 ### Ditambah (Infografik Aras)

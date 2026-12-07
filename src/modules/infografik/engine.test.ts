@@ -25,7 +25,7 @@ test('aras tambahan dan fon besar diletakkan seperti Editor v4', () => {
     mlws: 267.86, datum: 250.53, elw: 236.53, chart: 221.15, zero: 190, extra_0: 339.89, extra_1: 367.89,
   });
   assert.equal(r.config.elw_date, 'JUN 2023');
-  assert.match(r.svg, /ELW \(JUN 2023\)/);
+  assert.match(r.svg, /ELW \(JUNE 2023\)/); // nama bulan dicetak dalam bahasa Inggeris
 });
 
 test('SVG lengkap: jalur laut, NOT TO SCALE, BM dan tajuk', () => {

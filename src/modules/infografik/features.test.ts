@@ -15,27 +15,27 @@ test('SHD Langkawi: MSL, EHW, ELW dan nota dikira', () => {
   assert.deepEqual(st.suggested, [2022, 2022], 'tahun separa (17 & 7 hari) tidak dicadangkan');
   const s = summarise(st);
   assert.equal(s.ehw.value, 4.1);
-  assert.equal(s.ehw.label, 'Mei 2022');
+  assert.equal(s.ehw.label, 'May 2022');
   assert.equal(s.elw.value, 0.67);
-  assert.equal(s.elw.label, 'Mac 2022');
+  assert.equal(s.elw.label, 'March 2022');
   assert.ok(s.msl > 2.3 && s.msl < 2.4, `MSL ${s.msl}`);
-  assert.equal(s.note, '* Diperolehi hasil dari cerapan selama 1 tahun ( 2022 ).');
+  assert.equal(s.note, '* Derived from 1 year of observations ( 2022 ).');
   const all = summarise(st, 2021, 2023);
   assert.equal(all.yearCount, 3);
-  assert.match(all.note, /3 tahun \( 2021 - 2023 \)/);
+  assert.match(all.note, /3 years of observations \( 2021 - 2023 \)/);
   assert.throws(() => summarise(st, 1990, 1991), /Tiada data/);
 });
 
-test('label bulan Melayu', () => {
-  assert.equal(monthLabel('2018-08-03'), 'Ogos 2018');
-  assert.equal(monthLabel('2018-12-31'), 'Disember 2018');
+test('label bulan (Inggeris)', () => {
+  assert.equal(monthLabel('2018-08-03'), 'August 2018');
+  assert.equal(monthLabel('2018-12-31'), 'December 2018');
 });
 
 test('SHD diisi ke infografik menghasilkan rajah sah', () => {
   const s = summarise(readShd(shd)[0]);
   const cfg = { ...DEFAULT, values: { ...DEFAULT.values, msl: s.msl, ehw: s.ehw.value, elw: s.elw.value }, ehw_date: s.ehw.label, elw_date: s.elw.label, note: s.note };
   const r = renderSvg(cfg, scene);
-  assert.match(r.svg, /EHW \(Mei 2022\)/);
+  assert.match(r.svg, /EHW \(May 2022\)/);
 });
 
 test('semakan susunan aras', () => {
@@ -71,7 +71,10 @@ test('stesen tersimpan: simpan, ganti, padam, eksport & import', () => {
 test('SVG kendiri membenamkan fon; PNG diberi 300 dpi', () => {
   const s = standaloneSvg(renderSvg({}, scene).svg, 'AAAA');
   assert.match(s, /^<\?xml/);
-  assert.match(s, /@font-face\{font-family:IfgCalibri;src:url\(data:font\/ttf;base64,AAAA\)/);
+  assert.match(s, /@font-face\{font-family:IfgCalibri;font-weight:normal;font-style:normal;src:url\(data:font\/ttf;base64,AAAA\)/);
+  const set = standaloneSvg(renderSvg({}, scene).svg, { normal: 'AAAA', bold: 'BBBB', italic: 'CCCC' });
+  assert.match(set, /font-weight:bold;font-style:normal;src:url\(data:font\/ttf;base64,BBBB\)/);
+  assert.match(set, /font-weight:normal;font-style:italic;src:url\(data:font\/ttf;base64,CCCC\)/);
   assert.deepEqual(a4Pixels(300), { width: 2480, height: 3508 });
   // PNG 1x1 minimum
   const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
@@ -94,4 +97,17 @@ test('stesen rosak dalam fail import ditolak, bukan menyebabkan ralat', () => {
   assert.equal(r.count, 1);
   assert.deepEqual(r.list.map((s) => s.name), ['Baik']);
   assert.throws(() => importStations(memStore(), JSON.stringify({ stations: [{ name: 'X', config: { values: {} } }] })), /Tiada stesen sah/);
+});
+
+test('tajuk gaya buku: tebal, subtajuk condong, garisan berganda; teks Inggeris', () => {
+  const r = renderSvg({ ...DEFAULT, subtitle: 'Aras Pasang Surut', ehw_date: 'Ogos 2018', elw_date: 'MAC 2018',
+    note: '* Diperolehi hasil dari cerapan selama 33 tahun ( 1986 - 2018 ).' }, scene);
+  assert.match(r.svg, /font-weight="bold"[^>]*>PULAU LANGKAWI</);
+  assert.match(r.svg, /font-style="italic"[^>]*>TIDAL LEVELS</);
+  assert.ok(!r.svg.includes('Aras Pasang Surut'), 'subtajuk Melayu tidak dicetak');
+  assert.match(r.svg, /EHW \(August 2018\)/);
+  assert.match(r.svg, /ELW \(MARCH 2018\)/);
+  assert.match(r.svg, />\* Derived from 33 years of observations \( 1986 - 2018 \)\.</);
+  const rules = r.svg.match(/<rect x="85\.0394" y="[\d.]+" width="476\.2205" height="(2\.2677|0\.5669)" fill="#000000"\/>/g) || [];
+  assert.equal(rules.length, 2, 'garisan tebal 0.8 mm + nipis 0.2 mm dari 30 hingga 198 mm');
 });
