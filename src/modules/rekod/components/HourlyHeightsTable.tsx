@@ -3,12 +3,16 @@ import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { StationYearData, BookSettings } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_MALAY, MONTH_NAMES_ENGLISH } from '../utils/shdParser.ts';
 import { ChevronLeft, ChevronRight, Calendar, Maximize2, Minimize2 } from 'lucide-react';
+import { TableZoomControl, tableZoomStyle } from './TableZoomControl.tsx';
 
 interface HourlyHeightsTableProps {
   data: StationYearData;
   settings: BookSettings;
   selectedMonth?: number;
   onMonthChange?: (month: number) => void;
+  /** Saiz jadual di skrin (1 = 100%) */
+  zoom?: number;
+  onZoomChange?: (zoom: number) => void;
 }
 
 export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
@@ -16,6 +20,8 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
   settings,
   selectedMonth: controlledMonth,
   onMonthChange,
+  zoom = 1,
+  onZoomChange,
 }) => {
   const [internalMonth, setInternalMonth] = useState<number>(1);
   const currentMonth = controlledMonth !== undefined ? controlledMonth : internalMonth;
@@ -71,7 +77,8 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
         </div>
 
         {/* Prev / Next & Mode Toggle */}
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onZoomChange && <TableZoomControl zoom={zoom} onZoomChange={onZoomChange} />}
           <div className="flex items-center space-x-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
             <button
               onClick={() => handleSelectMonth(currentMonth > 1 ? currentMonth - 1 : 12)}
@@ -117,7 +124,8 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
       {/* Portrait Document Outer Wrapper matching exact reference layout */}
       <div className="flex justify-center">
         <div
-          className={`bg-white shadow-lg border border-slate-300 transition-all text-black ${
+          style={tableZoomStyle(zoom)}
+          className={`table-zoom-frame bg-white shadow-lg border border-slate-300 transition-all text-black ${
             isPortraitFrame
               ? 'w-full max-w-[820px] py-8 pl-12 pr-5 sm:py-10 sm:pl-[117px] sm:pr-[47px] min-h-[1120px] flex flex-col print:p-0 print:shadow-none print:border-none'
               : 'w-full p-4 sm:p-6 md:p-8'

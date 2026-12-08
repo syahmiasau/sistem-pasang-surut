@@ -245,3 +245,11 @@
 @media print {
   .module-analisis .book-page-number { left: 30mm !important; right: 12mm !important; bottom: 4mm !important; }
 }
+
+/* M TABLE: saiz jadual di skrin boleh diubah (− / +). Cetakan & PDF sentiasa saiz asal. */
+.table-zoom-frame {
+  zoom: var(--table-zoom, 1);
+}
+@media print {
+  .table-zoom-frame { zoom: 1 !important; }
+}
