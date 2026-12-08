@@ -1,7 +1,13 @@
 import { jsPDF } from 'jspdf';
 import { StationYearData, BookSettings, PdfExportMode } from '../types/tide.ts';
 import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
-import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber, CONTENT_BOTTOM_MM } from '../../../lib/bookPdf.ts';
+
+/**
+ * Bawah kandungan halaman M TABLE (mm). Jadual dikecilkan supaya tidak memenuhi halaman
+ * dan ada ruang lapang ~34 mm di atas nombor halaman (289 mm); asal 279 mm.
+ */
+const M_TABLE_BOTTOM_MM = 255;
+import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf.ts';
 import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
 export { drawBookPageTitle };
@@ -117,9 +123,9 @@ function renderMonthlyHourlyPdfPage(
   const startY = 38.0;
   const headerH = 6.5;
   const daysInMonth = new Date(settings.year, month, 0).getDate();
-  // Isi halaman A4: nota terakhir berakhir ~279 mm; ruang bawah untuk nombor halaman
+  // Isi halaman A4: nota terakhir berakhir ~255 mm; ruang bawah untuk nombor halaman
   const footerExtent = 3.5 + 11.5 + 11.5;
-  const rowH = (CONTENT_BOTTOM_MM - footerExtent - startY - headerH) / daysInMonth;
+  const rowH = (M_TABLE_BOTTOM_MM - footerExtent - startY - headerH) / daysInMonth;
   const totalTableH = headerH + daysInMonth * rowH;
 
   // Pure white table background
@@ -278,10 +284,10 @@ function renderDailyMonthlyMeanPdfPage(
   doc.text(String(settings.year), colX0 + totalW, 34.5, { align: 'right' });
 
   // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 21 mm + garis 27/28.2 mm,
-  // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~279 mm (ruang nombor halaman).
+  // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~255 mm (ruang nombor halaman).
   const startY = 38.0;
   const headerH = 6.9;
-  const rowH = (CONTENT_BOTTOM_MM - startY - headerH - 6.2 - 18.0) / 31;
+  const rowH = (M_TABLE_BOTTOM_MM - startY - headerH - 6.2 - 18.0) / 31;
   const totalDataH = headerH + 31 * rowH;
   const mmslH = 6.2;
   const fullTableH = totalDataH + mmslH;
