@@ -4,11 +4,12 @@
  *  - T CURVE — penjana graf bulanan, fasa bulan, laporan tahunan, ringkasan MSL
  *  - M TABLE — Jadual Ketinggian Sejam & Aras Laut Min Harian/Bulanan
  *  - Analisis / Pembukuan Aras Laut (Tertinggi, Terendah, Min Bulanan/Tahunan, Graf Variasi)
+ *  - RLS → SH (data mentah RLS setiap minit → fail SH format SHD, semak spike & data sejam)
  *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
  *  - Editor Infografik Aras Pasang Surut (rajah A4 dengan tajuk boleh diseret)
  *  - Pembukuan Analisis Harmonik (fail .rpt Totis → halaman buku pemalar harmonik)
  *
- * Setiap halaman ada alamat sendiri (#home, #tcurve, #rekod, #analisis, #perbandingan,
+ * Setiap halaman ada alamat sendiri (#home, #tcurve, #rekod, #analisis, #rlssh, #perbandingan,
  * #infografik, #harmonik) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang apabila bertukar halaman.
  *
@@ -18,17 +19,18 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Activity, ArrowRight, BookMarked, BookOpen, BarChart3, CalendarClock, Database, GitCompareArrows, Home,
+  Activity, ArrowRight, FileDown, BookMarked, BookOpen, BarChart3, CalendarClock, Database, GitCompareArrows, Home,
   ChevronDown, ChevronRight, Image as ImageIcon, LineChart, X,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
 import AnalisisApp from './modules/analisis/App.tsx';
 import PerbandinganApp from './modules/perbandingan/App.tsx';
+import RlsShApp from './modules/rlssh/App.tsx';
 import InfografikApp from './modules/infografik/App.tsx';
 import logoUrl from './assets/logo.png';
 
-type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'perbandingan' | 'infografik' | 'harmonik';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'rlssh' | 'perbandingan' | 'infografik' | 'harmonik';
 type PageKey = 'home' | ModuleKey;
 
 interface ModuleDef {
@@ -64,6 +66,14 @@ const MODULES: ModuleDef[] = [
     features: ['Tertinggi & terendah bulanan', 'Min bulanan & tahunan', 'Graf variasi', 'PDF A4 & CSV'],
     icon: BarChart3,
     accent: 'from-indigo-500 to-violet-700',
+  },
+  {
+    key: 'rlssh',
+    label: 'RLS → SH',
+    subtitle: 'Tukar data mentah RLS (setiap minit) kepada fail SH format SHD sebelum diproses',
+    features: ['Banyak fail RLS, satu SH setiap fail', 'Semak spike (beza ≤ 9 cm)', 'Bacaan sejam tepat HH:00', 'Sunting & betulkan data'],
+    icon: FileDown,
+    accent: 'from-lime-500 to-emerald-700',
   },
   {
     key: 'perbandingan',
@@ -104,9 +114,9 @@ const GROUPS: GroupDef[] = [
   {
     key: 'pemprosesan',
     title: 'Pemprosesan Data',
-    description: 'Semakan dan pemprosesan data cerapan berbanding ramalan.',
+    description: 'Tukar data mentah RLS kepada SH, kemudian semak dan proses cerapan berbanding ramalan.',
     icon: Database,
-    modules: ['perbandingan'],
+    modules: ['rlssh', 'perbandingan'],
   },
   {
     key: 'buku-rekod',
@@ -379,6 +389,9 @@ export default function App() {
       </div>
       <div className="module-analisis flex-1 flex flex-col" hidden={page !== 'analisis'}>
         <AnalisisApp />
+      </div>
+      <div className="module-rlssh flex-1 flex flex-col" hidden={page !== 'rlssh'}>
+        <RlsShApp />
       </div>
       <div className="module-perbandingan flex-1 flex flex-col" hidden={page !== 'perbandingan'}>
         <PerbandinganApp isActive={page === 'perbandingan'} />
