@@ -1,4 +1,4 @@
-import { TidePoint, AnomalyInfo, DataHealthReport, ShdFormatReport, ShdValidationIssue, ShdDayBlockReport } from '../types';
+import type { TidePoint, AnomalyInfo, DataHealthReport, ShdFormatReport, ShdValidationIssue, ShdDayBlockReport } from '../types.ts';
 
 /**
  * Robust date header parser for JUPEM / SHD format supporting any year (1900-2999+ and 2-digit years)
@@ -111,7 +111,8 @@ export function parseDateHeader(line: string): { y: number; m: number; d: number
  */
 export function tryParseDateBlock(
   lines: string[],
-  idx: number
+  idx: number,
+  options: { strictYear?: boolean } = {}
 ): { y: number; m: number; d: number; linesConsumed: number } | null {
   if (idx >= lines.length) return null;
   const line = lines[idx]?.trim();
@@ -132,8 +133,13 @@ export function tryParseDateBlock(
     const l1 = lines[idx + 1].trim();
     const l2 = lines[idx + 2].trim();
 
-    if (/^\d{2,4}$/.test(l0) && /^\d{1,2}$/.test(l1) && /^\d{1,2}$/.test(l2)) {
+    // strictYear: digunakan semasa membaca 24 bacaan jam — hanya tahun 4 digit (1900-2100) diterima,
+    // supaya 3 bacaan rendah berturut-turut (cth. 65, 8, 10) tidak disalah anggap tarikh "2065-8-10"
+    // yang memotong hari dan menganjakkan data cerapan.
+    const yearPattern = options.strictYear ? /^\d{4}$/ : /^\d{2,4}$/;
+    if (yearPattern.test(l0) && /^\d{1,2}$/.test(l1) && /^\d{1,2}$/.test(l2)) {
       let y = parseInt(l0, 10);
+      if (options.strictYear && (y < 1900 || y > 2100)) return null;
       const m = parseInt(l1, 10);
       const d = parseInt(l2, 10);
       if (y < 100) {
@@ -243,7 +249,7 @@ export function extractShdDayBlocks(text: string): ParsedShdDayRaw[] {
         }
 
         // Check if next day block starts early (i.e. incomplete day)
-        if (tryParseDateBlock(rawLines, i)) {
+        if (tryParseDateBlock(rawLines, i, { strictYear: true })) {
           break;
         }
 
@@ -370,7 +376,7 @@ export function parseJupemFormat(text: string, defaultPreds: Map<string, number 
   return results;
 }
 
-import { generateAstronomicalPrediction } from '../data/samples';
+import { generateAstronomicalPrediction } from '../data/samples.ts';
 
 export type FullYearMode = 'zero_pad' | 'linear_interpolate' | 'tidal_interpolate';
 
@@ -497,7 +503,8 @@ export function completeFullYearWithZeroAndDates(
             d,
             h,
             val: assignedVal,
-            predVal: predVal !== null ? predVal : generateAstronomicalPrediction(stationId || 'pelabuhan_klang', year, m, d, h),
+            // Jangan cipta ramalan sintetik: jika tiada ramalan sebenar, biarkan null
+            predVal,
             label: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} ${String(h).padStart(2, '0')}:00`,
           });
         }
