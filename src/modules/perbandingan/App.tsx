@@ -380,7 +380,6 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     try {
       // Extract predictions to keep them (may be null if processed without prediction data)
       const predMap = new Map<string, number | null>();
-      const hasAnyPred = points.some(p => p.predVal !== null && p.predVal !== undefined);
       points.forEach(p => {
         predMap.set(`${p.y}-${p.m}-${p.d}-${p.h}`, p.predVal);
       });
@@ -403,7 +402,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
             missingYears.forEach(yr => {
               for (let m = 1; m <= 12; m++) {
                 const mData = generateMonthData(selectedStation.id, yr, m, false);
-                addedPoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: hasAnyPred ? pt.predVal : null })));
+                addedPoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: predMap.get(`${pt.y}-${pt.m}-${pt.d}-${pt.h}`) ?? null })));
               }
             });
             basePoints = [...points, ...addedPoints];
@@ -416,7 +415,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
           const allYearPoints: TidePoint[] = [];
           for (let m = 1; m <= 12; m++) {
             const mData = generateMonthData(selectedStation.id, targetYear, m, false);
-            allYearPoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: hasAnyPred ? pt.predVal : null })));
+            allYearPoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: predMap.get(`${pt.y}-${pt.m}-${pt.d}-${pt.h}`) ?? null })));
           }
           basePoints = allYearPoints;
         }
@@ -496,7 +495,6 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     try {
       // Extract predictions to keep them
       const predMap = new Map<string, number | null>();
-      const hasAnyPred = points.some(p => p.predVal !== null && p.predVal !== undefined);
       points.forEach(p => {
         predMap.set(`${p.y}-${p.m}-${p.d}-${p.h}`, p.predVal);
       });
@@ -554,7 +552,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         detectedYears.forEach(yr => {
           for (let m = 1; m <= 12; m++) {
             const mData = generateMonthData(selectedStation.id, yr, m, false);
-            basePoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: hasAnyPred ? pt.predVal : null })));
+            basePoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: predMap.get(`${pt.y}-${pt.m}-${pt.d}-${pt.h}`) ?? null })));
           }
         });
       } else {
@@ -571,7 +569,8 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
           allYearPoints.push(...mData.points.map(pt => ({
             ...pt,
             val: mode === 'merge_missing' ? (existingMap.get(`${targetYear}-${m}-${pt.d}-${pt.h}`)?.val ?? null) : null,
-            predVal: hasAnyPred ? pt.predVal : null
+            // Kekalkan ramalan SEBENAR yang telah dimuatkan (jangan guna ramalan sintetik generateMonthData)
+            predVal: predMap.get(`${targetYear}-${m}-${pt.d}-${pt.h}`) ?? null
           })));
         }
         basePoints = allYearPoints;
@@ -1258,6 +1257,19 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
           : 2026;
       }
       
+      // Amaran: tahun cerapan berbeza daripada tahun ramalan → padanan ikut tarikh/jam sahaja
+      // (pasang surut tahun lain tidak sefasa, jadi graf akan nampak teranjak)
+      const preYears = Array.from(new Set(preDays.map(d => d.year))).sort((a, b) => a - b);
+      const obsYears = Array.from(new Set(obsDays.map(d => d.year))).sort((a, b) => a - b);
+      if (preYears.length > 0 && obsYears.length > 0 && !obsYears.some(y => preYears.includes(y))) {
+        notify(
+          lang === 'ms'
+            ? `⚠️ Tahun data cerapan (${obsYears.join(', ')}) berbeza daripada tahun ramalan (${preYears.join(', ')}). Data dipadankan ikut tarikh & jam sahaja, jadi cerapan akan nampak teranjak. Sila guna fail ramalan bagi tahun yang sama.`
+            : `⚠️ Observation year (${obsYears.join(', ')}) differs from prediction year (${preYears.join(', ')}). Data are matched by date & hour only, so observations will look shifted. Use a prediction file for the same year.`,
+          'error'
+        );
+      }
+
       // Build maps (support both exact Y-M-D-H and fallback M-D-H for incomplete dates)
       const preMap = new Map<string, number>();
       const preMapMDH = new Map<string, number>();

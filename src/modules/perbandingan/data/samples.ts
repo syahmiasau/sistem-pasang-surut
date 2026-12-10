@@ -1,4 +1,4 @@
-import { Station, TidePoint } from '../types';
+import type { Station, TidePoint } from '../types.ts';
 
 export const MALAYSIA_STATIONS: Station[] = [
   {
