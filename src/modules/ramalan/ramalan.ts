@@ -11,6 +11,15 @@ export interface StapOptions { id: number; negeri: number; stesen: number; msl: 
 
 export interface StapStation { no: number; kod: string; nama: string; negeri: number; stesen: number }
 
+/** Nilai beza DL → MSL dan STAP_SM yang diketahui (daripada fail 2027). Stesen lain perlu diisi pengguna. */
+export const STATION_DEFAULTS: Record<string, { msl: number; sm?: number }> = {
+  LAN: { msl: 132, sm: 165 },
+  PEN: { msl: 106, sm: 156 },
+  LUM: { msl: 129, sm: 150 },
+  PTK: { msl: 233, sm: 250 },
+  LBU: { msl: 100 },
+};
+
 /** Senarai stesen (sheet "STAP STN") */
 export const STAP_STATIONS: StapStation[] = [
   [1, 'LAN', 'PULAU LANGKAWI', 2, 1], [2, 'PEN', 'PULAU PINANG', 3, 2], [3, 'LUM', 'LUMUT', 4, 3],
@@ -60,32 +69,78 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     }
     return null;
   };
-  const raw: Omit<Tide, 'type'>[] = [];
+  const raw: (Omit<Tide, 'type'> & { block: number })[] = [];
   let blockMonths: number[] | null = null;
+  let block = -1;
   let curDay: Record<number, number> = {};
+  /** Hari yang ditaip sebagai satu blok teks berbilang baris (cth. hasil salinan PDF) */
+  let pending: { day: number; tides: [number, number, number][]; at: string }[] = [];
+
+  const flushPending = () => {
+    if (!blockMonths) return;
+    for (const p of pending) {
+      // bulan = bulan dalam blok ini yang belum ada data bagi hari tersebut (utamakan bulan kanan)
+      const cands = [...blockMonths].reverse();
+      const mo = cands.find((m) => !raw.some((t) => t.block === block && t.mo === m && t.d === p.day)) ?? cands[0];
+      p.tides.forEach(([h, mi, ht]) => raw.push({ d: p.day, mo, y: year, h, mi, ht: Math.round(ht), block }));
+      warnings.push(`Sel ${p.at}: data hari ${p.day}/${mo} dalam satu sel teks, telah dipecahkan (sila semak)`);
+    }
+    pending = [];
+  };
+
+  /** Baca blok teks berbilang baris: "25   2  8 134 / TH   7 36  77 / 13 42 155" */
+  const parseTextBlock = (text: string, at: string) => {
+    let cur: { day: number; tides: [number, number, number][]; at: string } | null = null;
+    for (const line of text.split(/\r?\n/)) {
+      const l = line.trim();
+      let m: RegExpMatchArray | null;
+      if ((m = l.match(/^(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(-?\d+)$/))) {
+        cur = { day: +m[1], tides: [[+m[2], +m[3], +m[4]]], at };
+        pending.push(cur);
+      } else if (cur && (m = l.match(/^(?:[A-Z]{1,2}\s+)?(\d{1,2})\s+(\d{1,2})\s+(-?\d+)$/))) {
+        cur.tides.push([+m[1], +m[2], +m[3]]);
+      }
+    }
+  };
+
   rows.forEach((row, r) => {
     row = row || [];
     const c0 = row[0];
     if (typeof c0 === 'string') {
       const up = c0.toUpperCase();
-      if (/TIME|H\.M/.test(up)) return;
-      const ms = monthsInHeader(c0);
+      const ms = /TIME|H\.M/.test(up.split('\n')[0]) ? [] : monthsInHeader(up.split('\n')[0]);
       if (ms.length) {
+        flushPending();
+        block++;
         blockMonths = ms.length >= 2 ? ms.slice(0, 2) : [ms[0], ms[0] + 1];
         curDay = {};
-        return;
       }
+      if (c0.includes('\n')) parseTextBlock(c0, `A${r + 1}`);
+      if (ms.length || /TIME|H\.M/.test(up)) return;
     }
     if (!blockMonths) return;
     for (let g = 0; g < 8; g++) {
       const base = g * 4;
       const mo = blockMonths[g < 4 ? 0 : 1];
-      const dc = num(row[base]);
-      if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) curDay[g] = dc;
       const at = (k: number) => `${colName(base + k)}${r + 1}`;
-      const H = num(row[base + 1], at(1));
+      let H = num(row[base + 1], at(1));
       const M = num(row[base + 2], at(2));
       const HT = num(row[base + 3], at(3));
+      const dRaw = row[base];
+      // Lajur hari mungkin mengandungi jam juga, cth. "25   1" (hari 25, jam 1), "TH   8" (jam 8) atau 13 (jam 13)
+      if (H === null && M !== null && HT !== null && dRaw !== null && dRaw !== undefined) {
+        const ds = String(dRaw).trim();
+        let m: RegExpMatchArray | null;
+        if ((m = ds.match(/^(\d{1,2})\s+(\d{1,2})$/))) {
+          curDay[g] = +m[1];
+          H = +m[2];
+        } else if ((m = ds.match(/^[A-Z]{1,2}\s+(\d{1,2})$/i))) H = +m[1];
+        else if (/^\d{1,2}$/.test(ds)) H = +ds;
+        if (H !== null) warnings.push(`Sel ${at(0)} ("${ds}"): jam berada dalam lajur hari, telah dibaca sebagai jam ${H}`);
+      } else {
+        const dc = num(dRaw);
+        if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) curDay[g] = dc;
+      }
       if (H === null && M === null && HT === null) continue;
       if (H === null || M === null || HT === null) {
         warnings.push(`Baris ${r + 1} lajur ${colName(base + 1)}: data tidak lengkap, diabaikan`);
@@ -95,22 +150,31 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         warnings.push(`Baris ${r + 1} lajur ${colName(base)}: tarikh tidak dijumpai, diabaikan`);
         continue;
       }
-      raw.push({ d: curDay[g], mo, y: year, h: H, mi: M, ht: Math.round(HT) });
+      raw.push({ d: curDay[g], mo, y: year, h: H, mi: M, ht: Math.round(HT), block });
     }
   });
+  flushPending();
   textNums.forEach((w) => warnings.push(`Sel ${w} disimpan sebagai teks dalam Excel, telah ditukar ke nombor`));
   raw.sort((a, b) => a.mo - b.mo || a.d - b.d || a.h - b.h || a.mi - b.mi);
+  const seen = new Set<string>();
   const valid = raw.filter((t) => {
     const ok = new Date(Date.UTC(t.y, t.mo - 1, t.d)).getUTCMonth() === t.mo - 1;
     if (!ok) warnings.push(`Tarikh tidak sah ${t.d}/${t.mo}/${t.y}, diabaikan`);
+    const k = `${t.mo}|${t.d}|${t.h}|${t.mi}`;
+    if (ok && seen.has(k)) {
+      warnings.push(`Rekod berulang ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, diabaikan`);
+      return false;
+    }
+    seen.add(k);
     return ok;
-  });
+  }).map(({ block: _b, ...t }) => t);
   // Jenis H/L: banding dengan air pasang/surut bersebelahan
   const tides: Tide[] = valid.map((t, i) => {
     const p = valid[i - 1];
     const n = valid[i + 1];
     let H: boolean;
-    if (p && n) H = (t.ht > p.ht && t.ht >= n.ht) || (t.ht >= p.ht && t.ht > n.ht);
+    // lebih tinggi daripada purata kedua-dua jiran = H (tahan jika satu rekod tertinggal dalam raw)
+    if (p && n) H = t.ht > (p.ht + n.ht) / 2;
     else if (p) H = t.ht > p.ht;
     else if (n) H = t.ht > n.ht;
     else H = true;
@@ -135,7 +199,7 @@ export const mypsgsurutRows = (tides: Tide[], o: StapOptions) =>
 export const portalRows = (tides: Tide[], o: StapOptions) =>
   tides.map((t) => [o.id, o.negeri, o.stesen, t.d, t.mo, t.y, t.h, t.mi, t.ht - o.msl]);
 
-/** Air pasang tertinggi setiap bulan (MSL). STATUS 2 = nilai tertinggi (semua yang sama), lain-lain 1. */
+/** Air pasang tertinggi setiap bulan (MSL). STATUS 2 = bulan pertama yang mencapai nilai tertinggi, lain-lain 1. */
 export function perbaniRows(tides: Tide[], o: StapOptions): number[][] {
   const rows: number[][] = [];
   for (let mo = 1; mo <= 12; mo++) {
@@ -145,7 +209,7 @@ export function perbaniRows(tides: Tide[], o: StapOptions): number[][] {
   }
   if (rows.length) {
     const top = Math.max(...rows.map((r) => r[6]));
-    rows.forEach((r) => { if (r[6] === top) r[8] = 2; });
+    rows.find((r) => r[6] === top)![8] = 2;
   }
   return rows;
 }

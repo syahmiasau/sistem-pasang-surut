@@ -8,7 +8,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Settings2, Table, Upload, Waves } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
-  PERBANI_HEADER, STAP_HEADER, STAP_PLACEHOLDER, STAP_STATIONS, Tide, mypsgsurutCsv, mypsgsurutRows, outputNames,
+  PERBANI_HEADER, STATION_DEFAULTS, STAP_HEADER, STAP_PLACEHOLDER, STAP_STATIONS, Tide, mypsgsurutCsv, mypsgsurutRows, outputNames,
   parseRaw, perbaniCsv, perbaniRows, portalCsv, portalRows,
 } from './ramalan.ts';
 
@@ -54,6 +54,12 @@ export default function RamalanApp() {
     setStnIdx(i);
     setNegeri(STAP_STATIONS[i].negeri);
     setStesen(STAP_STATIONS[i].stesen);
+    setSid(STAP_STATIONS[i].no);
+    const def = STATION_DEFAULTS[STAP_STATIONS[i].kod];
+    if (def) {
+      setMsl(def.msl);
+      if (def.sm !== undefined) setSm(def.sm);
+    }
     setResult(null);
   };
 
@@ -235,10 +241,10 @@ export default function RamalanApp() {
               [
                 ['STAP_NEGERI', negeri, setNegeri, ''],
                 ['STAP_STESEN', stesen, setStesen, ''],
-                ['STAP_ID', sid, setSid, ''],
+                ['STAP_ID', sid, setSid, 'Ikut nombor kod tempat stesen'],
                 ['Tahun', year, setYear, ''],
-                ['Nilai beza DL ke MSL (cm)', msl, setMsl, 'Ketinggian portal = raw − nilai ini'],
-                ['Perbani: STAP_SM (cm)', sm, setSm, ''],
+                ['Nilai beza DL ke MSL (cm)', msl, setMsl, STATION_DEFAULTS[station.kod] ? 'Ketinggian portal = raw − nilai ini' : 'Tiada nilai simpanan untuk stesen ini, sila semak'],
+                ['Perbani: STAP_SM (cm)', sm, setSm, STATION_DEFAULTS[station.kod]?.sm !== undefined ? '' : 'Tiada nilai simpanan untuk stesen ini, sila semak'],
               ] as [string, number, (n: number) => void, string][]
             ).map(([l, v, set, hint]) => (
               <div key={l}>
@@ -249,7 +255,7 @@ export default function RamalanApp() {
             ))}
           </div>
           <p className="text-[11px] text-slate-500 mt-3">
-            Perbani: air pasang tertinggi setiap bulan (datum MSL). STATUS 2 untuk nilai paling tinggi (semua yang sama), lain-lain STATUS 1.
+            Perbani: air pasang tertinggi setiap bulan (datum MSL). STATUS 2 untuk bulan pertama yang mencapai nilai paling tinggi, lain-lain STATUS 1.
           </p>
           <div className="flex items-center gap-3 mt-4">
             <button
