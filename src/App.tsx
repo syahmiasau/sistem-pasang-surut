@@ -8,9 +8,10 @@
  *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
  *  - Editor Infografik Aras Pasang Surut (rajah A4 dengan tajuk boleh diseret)
  *  - Pembukuan Analisis Harmonik (fail .rpt Totis → halaman buku pemalar harmonik)
+ *  - Ramalan STAP (jadual ramalan HLW → fail mypsgsurut, HLW portal & perbani)
  *
  * Setiap halaman ada alamat sendiri (#home, #tcurve, #rekod, #analisis, #rlssh, #perbandingan,
- * #infografik, #harmonik) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
+ * #infografik, #harmonik, #ramalan) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang apabila bertukar halaman.
  *
  * @license
@@ -20,7 +21,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Activity, ArrowRight, FileDown, BookMarked, BookOpen, BarChart3, CalendarClock, Database, GitCompareArrows, Home,
-  ChevronDown, ChevronRight, Image as ImageIcon, LineChart, X,
+  ChevronDown, ChevronRight, Image as ImageIcon, LineChart, Waves, X,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
@@ -28,9 +29,10 @@ import AnalisisApp from './modules/analisis/App.tsx';
 import PerbandinganApp from './modules/perbandingan/App.tsx';
 import RlsShApp from './modules/rlssh/App.tsx';
 import InfografikApp from './modules/infografik/App.tsx';
+import RamalanApp from './modules/ramalan/App.tsx';
 import logoUrl from './assets/logo.png';
 
-type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'rlssh' | 'perbandingan' | 'infografik' | 'harmonik';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'rlssh' | 'perbandingan' | 'infografik' | 'harmonik' | 'ramalan';
 type PageKey = 'home' | ModuleKey;
 
 interface ModuleDef {
@@ -99,6 +101,14 @@ const MODULES: ModuleDef[] = [
     icon: Activity,
     accent: 'from-cyan-500 to-sky-700',
   },
+  {
+    key: 'ramalan',
+    label: 'Ramalan STAP',
+    subtitle: 'Tukar jadual ramalan HLW (raw) kepada fail mypsgsurut, HLW portal (MSL) & perbani',
+    features: ['Baca fail raw .xlsx', 'Jenis H/L automatik', 'Convert datum carta → MSL', 'CSV STAP & Excel'],
+    icon: Waves,
+    accent: 'from-blue-500 to-indigo-700',
+  },
 ];
 
 /** Kumpulan di halaman Home dan bar navigasi */
@@ -130,7 +140,7 @@ const GROUPS: GroupDef[] = [
     title: 'Buku Ramalan',
     description: 'Penerbitan buku ramalan pasang surut.',
     icon: CalendarClock,
-    modules: [],
+    modules: ['ramalan'],
   },
 ];
 
@@ -398,6 +408,9 @@ export default function App() {
       </div>
       <div className="module-infografik flex-1 flex flex-col" hidden={page !== 'infografik'}>
         <InfografikApp />
+      </div>
+      <div className="module-ramalan flex-1 flex flex-col" hidden={page !== 'ramalan'}>
+        <RamalanApp />
       </div>
       <div className="module-harmonik flex-1 flex flex-col" hidden={page !== 'harmonik'}>
         {harmonikLoaded && (

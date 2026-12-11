@@ -2,6 +2,17 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.4.0] — 2026-12-11
+
+### Ditambah
+- **Ramalan STAP** (kumpulan *Buku Ramalan*, `#ramalan`): baca fail raw jadual ramalan HLW (.xlsx, dua bulan
+  sebelah-menyebelah) dan jana fail STAP dengan format yang sama seperti fail sedia ada:
+  - `N.KODYYYY mypsgsurut.csv` — setiap air pasang/surut dengan jenis H/L automatik (datum carta);
+  - `N.KODYYYY hlw portal.csv` — ketinggian ditolak nilai beza DL → MSL, dengan baris panduan portal;
+  - `N.kod perbani YYYY.csv` — air pasang tertinggi setiap bulan (MSL), STATUS 2 bagi nilai tertinggi (termasuk yang sama);
+  - `N.KODYYYY ramalan mypsgsurut.xlsx` — sheet perbani, mypsgsurut dan portal.
+- Amaran untuk sel jam/minit/ketinggian yang disimpan sebagai teks, data tidak lengkap dan H/L berturut-turut.
+
 ## [1.3.0] — 2026-12-07
 
 ### Diubah
