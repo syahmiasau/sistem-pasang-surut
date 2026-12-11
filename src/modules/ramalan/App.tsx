@@ -258,7 +258,9 @@ export default function RamalanApp() {
             ))}
           </div>
           <p className="text-[11px] text-slate-500 mt-3">
-            Perbani: air pasang tertinggi setiap bulan (datum MSL). STATUS 2 untuk bulan pertama yang mencapai nilai paling tinggi, lain-lain STATUS 1.
+            Kiraan ikut formula Excel convert: susunan ikut grid raw, H/L selang-seli setiap bulan, rekod jam-teks atau jam + minit + tinggi = 0
+            tercicir, sel jam kosong = jam 0 (lihat amaran). Perbani: aras tertinggi setiap bulan (MSL); STATUS 2 untuk bulan pertama yang
+            mencapai nilai paling tinggi, lain-lain STATUS 1.
           </p>
           <div className="flex items-center gap-3 mt-4">
             <button

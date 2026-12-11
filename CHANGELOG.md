@@ -2,6 +2,19 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.6.0] — 2026-12-11
+
+### Diubah (Ramalan STAP) — kiraan ikut formula Excel convert
+- Susunan rekod ikut grid raw (bulan, hari, baris), seperti `R Tahun Susun`.
+- Jam yang disimpan sebagai teks: rekod tercicir (Excel `COUNT` tidak mengira teks), dengan amaran.
+- Jam + minit + tinggi = 0: rekod tercicir (`IF(SUM(..)=0,"")`), dengan amaran.
+- Jam dalam lajur hari dengan sel jam kosong: dibaca sebagai jam 0 (Excel membaca sel kosong sebagai 0), dengan amaran.
+- Jenis H/L selang-seli dalam setiap bulan (jenis pertama ikut banding dengan rekod seterusnya); rekod jam-teks
+  masih dikira dalam selang-seli. Amaran jika selang-seli tidak sepadan dengan ketinggian.
+- Perbani: aras tertinggi setiap bulan daripada semua rekod (Excel `MAX`), rekod pertama jika sama.
+- Disemak dengan folder 3 & 4: LAN (mypsgsurut, portal, perbani) dan LBU (portal) sama sepenuhnya termasuk susunan;
+  PEN perbani sama dan H/L PEN kini sama. Beza yang tinggal berpunca daripada data rujukan yang diedit tangan.
+
 ## [1.5.1] — 2026-12-11
 
 ### Dibetulkan (Ramalan STAP)
