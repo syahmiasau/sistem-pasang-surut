@@ -274,8 +274,9 @@ export default function RamalanApp() {
                   setSm(n);
                   try { localStorage.setItem(SM_KEY, JSON.stringify({ ...savedSm(), [station.kod]: n })); } catch { /* abaikan */ }
                 },
-                  savedSm()[station.kod] !== undefined ? 'Nilai yang anda isi sebelum ini (disimpan dalam pelayar)'
-                    : STATION_DEFAULTS[station.kod]?.sm !== undefined ? 'Nilai simpanan stesen'
+                  savedSm()[station.kod] !== undefined && savedSm()[station.kod] !== STATION_DEFAULTS[station.kod]?.sm
+                    ? 'Nilai yang anda isi sebelum ini (disimpan dalam pelayar), berbeza daripada paras banjir jadual'
+                    : STATION_DEFAULTS[station.kod]?.sm !== undefined ? 'Paras banjir stesen (jadual pembahagian penyediaan ramalan 2027)'
                     : 'Nilai tetap stesen (tiada dalam raw, sama setiap tahun): salin lajur STAP_SM fail perbani tahun lepas, sila isi. Disimpan untuk kali seterusnya'],
               ] as [string, number, (n: number) => void, string][]
             ).map(([l, v, set, hint]) => (

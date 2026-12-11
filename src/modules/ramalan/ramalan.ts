@@ -14,13 +14,13 @@ export interface StapOptions { id: number; negeri: number; stesen: number; msl: 
 
 export interface StapStation { no: number; kod: string; nama: string; negeri: number; stesen: number }
 
-/** Nilai beza DL → MSL (daripada sheet "step2_convert msl"!AH4 fail raw 2027) dan STAP_SM yang diketahui.
- *  Nilai MSL dalam fail raw sentiasa diutamakan; jadual ini hanya sandaran. */
+/** Nilai beza DL → MSL (daripada sheet "step2_convert msl"!AH4 fail raw 2027) dan STAP_SM = PARAS BANJIR stesen
+ *  (jadual "pembahagian penyediaan ramalan 2027"). Nilai MSL dalam fail raw sentiasa diutamakan; MSL di sini hanya sandaran. */
 export const STATION_DEFAULTS: Record<string, { msl: number; sm?: number }> = {
   LAN: { msl: 132, sm: 165 }, PEN: { msl: 106, sm: 156 }, LUM: { msl: 129, sm: 150 }, PTK: { msl: 233, sm: 250 },
-  TGK: { msl: 103 }, KUK: { msl: 164 }, JBH: { msl: 153 }, SED: { msl: 116 }, TIO: { msl: 119 }, NKP: { msl: 128 },
-  CHD: { msl: 107 }, GET: { msl: 33 }, LAK: { msl: 248 }, KCH: { msl: 287 }, BTU: { msl: 112 }, MYY: { msl: 73 },
-  KKB: { msl: 91 }, KUD: { msl: 111 }, SDK: { msl: 123 }, LDU: { msl: 110 }, TWU: { msl: 165 }, LBU: { msl: 100 },
+  TGK: { msl: 103, sm: 155 }, KUK: { msl: 164, sm: 192 }, JBH: { msl: 153, sm: 190 }, SED: { msl: 116, sm: 207 }, TIO: { msl: 119, sm: 246 }, NKP: { msl: 128, sm: 200 },
+  CHD: { msl: 107, sm: 200 }, GET: { msl: 33, sm: 200 }, LAK: { msl: 248, sm: 266 }, KCH: { msl: 287, sm: 266 }, BTU: { msl: 112, sm: 162 }, MYY: { msl: 73, sm: 128 },
+  KKB: { msl: 91, sm: 192 }, KUD: { msl: 111, sm: 122 }, SDK: { msl: 123, sm: 200 }, LDU: { msl: 110, sm: 150 }, TWU: { msl: 165, sm: 204 }, LBU: { msl: 100, sm: 159 },
 };
 
 /** Baca tetapan daripada sheet "step2_convert msl" dalam fail raw: AH4 = beza DL ke MSL, AH7 = lokasi, AH10 = tahun. */

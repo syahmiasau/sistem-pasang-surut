@@ -181,6 +181,9 @@ test('tetapan raw: MSL, lokasi dan tahun daripada sheet step2_convert msl', asyn
   assert.deepEqual(readRawSettings({ AH4: { v: 73 }, AH7: { v: ' MIRI ' }, AH10: { v: 2027 } }), { msl: 73, lokasi: 'MIRI', year: 2027 });
   assert.deepEqual(readRawSettings({ AH4: { v: ' 33 ' } }), { msl: 33, lokasi: undefined, year: undefined });
   assert.deepEqual(readRawSettings(undefined), {});
-  // semua 22 stesen ada nilai MSL sandaran
+  // semua 22 stesen ada nilai MSL sandaran dan STAP_SM (paras banjir)
   assert.equal(STAP_STATIONS.filter((s) => STATION_DEFAULTS[s.kod]?.msl === undefined).length, 0);
+  assert.equal(STAP_STATIONS.filter((s) => STATION_DEFAULTS[s.kod]?.sm === undefined).length, 0);
+  assert.equal(STATION_DEFAULTS.LDU.sm, 150);
+  assert.equal(STATION_DEFAULTS.LBU.sm, 159);
 });
