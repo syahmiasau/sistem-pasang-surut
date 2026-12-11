@@ -2,6 +2,13 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.4.4] — 2026-12-11
+
+### Ditambah (Ramalan STAP)
+- Butang pilihan **Excel semakan (convert)** untuk menyemak proses daripada raw: sheet `convert` (raw DL, MSL, H/L),
+  `perbani`, `mypsgsurut`, `portal` dan `tetapan & amaran`. Tidak termasuk dalam "Muat turun semua"; output akhir
+  kekal folder 3 dan 4.
+
 ## [1.4.3] — 2026-12-11
 
 ### Diubah (Ramalan STAP)
