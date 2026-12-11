@@ -2,6 +2,17 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.5.0] — 2026-12-11
+
+### Diubah (Ramalan STAP)
+- **Excel semakan (convert)** kini sama susunan dengan fail contoh `N.KODYYYY ramalan mypsgsurut.xlsx`: 20 sheet
+  (`perbani`, `mypsgsurut`, `portal`, `STAP STN`, `KODYYYY`, `KODYYYY_B`, `KODYYYY_H`, `R Tahun Susun`, dan pasangan
+  `JAN_FEB ki`/`Jan_Feb Data` hingga `NOV_DIS ki`/`Nov_Dis Data`) dengan formula asal. Apps mengisi grid raw
+  (termasuk hari dan tanda E/S/N), tahun dan stesen dalam `STAP STN`, serta nilai perbani/mypsgsurut/portal.
+  Formula dikira semula bila fail dibuka dalam Excel.
+- Templat bersih di `public/templates/ramalan-convert-template.xlsx` (tiada data pasang surut atau nama individu),
+  dibina dengan `scripts/build-ramalan-template.py`. Fungsi `CONCAT` diberi awalan `_xlfn.` supaya tidak `#NAME?`.
+
 ## [1.4.4] — 2026-12-11
 
 ### Ditambah (Ramalan STAP)

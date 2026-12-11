@@ -14,7 +14,7 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 | **Analisis Aras Laut** | Pembukuan aras laut: tertinggi, terendah, min bulanan & tahunan, graf variasi bulanan, penyunting data, eksport PDF/CSV |
 | **Infografik Aras** | Editor rajah aras pasang surut A4 v4 · Calibri (grafik vektor): tukar nilai/nama/fon, tambah aras, seret tajuk, skrin penuh, PDF vektor, simpan/buka tetapan JSON, API `window.TideEditor` — lihat [docs/INFOGRAFIK.md](docs/INFOGRAFIK.md) |
 | **Analisis Harmonik** | Pembukuan pemalar harmonik daripada fail .rpt (Totis): H (cm), fasa κ & g, halaman Aras Air / Datum, PDF buku (Calibri, margin jilid boleh laras) & CSV |
-| **Ramalan STAP** | (Buku Ramalan) Tukar jadual ramalan HLW raw (.xlsx, datum carta) kepada fail STAP: `mypsgsurut.csv` (H/L), `hlw portal.csv` (MSL) dan `perbani.csv` (tertinggi bulanan, STATUS 2 bagi nilai tertinggi) |
+| **Ramalan STAP** | (Buku Ramalan) Tukar jadual ramalan HLW raw (.xlsx, datum carta) kepada fail STAP: `mypsgsurut.csv` (H/L), `hlw portal.csv` (MSL) dan `perbani.csv` (tertinggi bulanan, STATUS 2 bagi nilai tertinggi); pilihan Excel semakan ikut susunan fail contoh `ramalan mypsgsurut.xlsx` |
 | **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
 
 Halaman **Home** memaparkan semua modul; tukar halaman melalui bar navigasi di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
