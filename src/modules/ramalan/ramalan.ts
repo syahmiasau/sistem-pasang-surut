@@ -14,14 +14,26 @@ export interface StapOptions { id: number; negeri: number; stesen: number; msl: 
 
 export interface StapStation { no: number; kod: string; nama: string; negeri: number; stesen: number }
 
-/** Nilai beza DL → MSL dan STAP_SM yang diketahui (daripada fail 2027). Stesen lain perlu diisi pengguna. */
+/** Nilai beza DL → MSL (daripada sheet "step2_convert msl"!AH4 fail raw 2027) dan STAP_SM yang diketahui.
+ *  Nilai MSL dalam fail raw sentiasa diutamakan; jadual ini hanya sandaran. */
 export const STATION_DEFAULTS: Record<string, { msl: number; sm?: number }> = {
-  LAN: { msl: 132, sm: 165 },
-  PEN: { msl: 106, sm: 156 },
-  LUM: { msl: 129, sm: 150 },
-  PTK: { msl: 233, sm: 250 },
-  LBU: { msl: 100 },
+  LAN: { msl: 132, sm: 165 }, PEN: { msl: 106, sm: 156 }, LUM: { msl: 129, sm: 150 }, PTK: { msl: 233, sm: 250 },
+  TGK: { msl: 103 }, KUK: { msl: 164 }, JBH: { msl: 153 }, SED: { msl: 116 }, TIO: { msl: 119 }, NKP: { msl: 128 },
+  CHD: { msl: 107 }, GET: { msl: 33 }, LAK: { msl: 248 }, KCH: { msl: 287 }, BTU: { msl: 112 }, MYY: { msl: 73 },
+  KKB: { msl: 91 }, KUD: { msl: 111 }, SDK: { msl: 123 }, LDU: { msl: 110 }, TWU: { msl: 165 }, LBU: { msl: 100 },
 };
+
+/** Baca tetapan daripada sheet "step2_convert msl" dalam fail raw: AH4 = beza DL ke MSL, AH7 = lokasi, AH10 = tahun. */
+export function readRawSettings(sheet: Record<string, { v?: unknown } | undefined> | undefined): { msl?: number; lokasi?: string; year?: number } {
+  if (!sheet) return {};
+  const n = (ref: string) => {
+    const v = sheet[ref]?.v;
+    const x = typeof v === 'number' ? v : typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v) ? parseFloat(v) : NaN;
+    return Number.isFinite(x) ? x : undefined;
+  };
+  const lok = sheet['AH7']?.v;
+  return { msl: n('AH4'), lokasi: typeof lok === 'string' ? lok.trim() : undefined, year: n('AH10') };
+}
 
 /** Senarai stesen (sheet "STAP STN") */
 export const STAP_STATIONS: StapStation[] = [

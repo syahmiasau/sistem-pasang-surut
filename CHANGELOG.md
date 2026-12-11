@@ -2,6 +2,14 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.6.1] — 2026-12-11
+
+### Dibetulkan (Ramalan STAP)
+- Nilai beza DL ke MSL kini dibaca terus daripada fail raw (sheet `step2_convert msl`, sel AH4) setiap kali fail
+  dimuat; lokasi (AH7) dan tahun (AH10) juga digunakan jika nama fail tidak menunjukkannya.
+- Bila stesen bertukar, MSL dan STAP_SM ditetapkan semula (tidak lagi terbawa daripada stesen sebelumnya). Nilai MSL
+  sandaran untuk semua 22 stesen; STAP_SM hanya diketahui bagi LAN, PEN, LUM, PTK, lain-lain dipaparkan "sila isi".
+
 ## [1.6.0] — 2026-12-11
 
 ### Diubah (Ramalan STAP) — kiraan ikut formula Excel convert

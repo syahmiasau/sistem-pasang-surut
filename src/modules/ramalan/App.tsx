@@ -8,7 +8,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Settings2, Table, Upload, Waves } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
-  PERBANI_HEADER, STATION_DEFAULTS, STAP_STATIONS, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
+  PERBANI_HEADER, STATION_DEFAULTS, readRawSettings, STAP_STATIONS, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
 } from './ramalan.ts';
 import { buildConvertXlsx } from './convertXlsx.ts';
 
@@ -40,6 +40,8 @@ export default function RamalanApp() {
   const [year, setYear] = useState(new Date().getFullYear() + 1);
   const [msl, setMsl] = useState(132);
   const [sm, setSm] = useState(165);
+  /** Sumber nilai MSL: raw (step2_convert msl), simpanan (jadual stesen) atau tiada */
+  const [mslSrc, setMslSrc] = useState<'raw' | 'simpanan' | 'tiada'>('simpanan');
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('mypsgsurut');
   const [result, setResult] = useState<ReturnType<typeof parseRaw> | null>(null);
@@ -56,11 +58,11 @@ export default function RamalanApp() {
     setNegeri(STAP_STATIONS[i].negeri);
     setStesen(STAP_STATIONS[i].stesen);
     setSid(STAP_STATIONS[i].no);
+    // Sentiasa tetapkan semula supaya nilai stesen sebelumnya tidak terbawa
     const def = STATION_DEFAULTS[STAP_STATIONS[i].kod];
-    if (def) {
-      setMsl(def.msl);
-      if (def.sm !== undefined) setSm(def.sm);
-    }
+    setMsl(def?.msl ?? 0);
+    setMslSrc(def ? 'simpanan' : 'tiada');
+    setSm(def?.sm ?? 0);
     setResult(null);
   };
 
@@ -71,10 +73,18 @@ export default function RamalanApp() {
     const y = f.name.match(/(20\d\d)/);
     if (y) setYear(Number(y[1]));
     const low = f.name.toLowerCase();
-    const si = STAP_STATIONS.findIndex((s) => new RegExp(`(^|[^a-z])${s.kod.toLowerCase()}([^a-z]|$)`).test(low));
-    if (si >= 0) pickStation(si);
+    let si = STAP_STATIONS.findIndex((s) => new RegExp(`(^|[^a-z])${s.kod.toLowerCase()}([^a-z]|$)`).test(low));
     try {
       const book = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+      // Tetapan dalam fail raw (sheet "step2_convert msl"): beza DL ke MSL, lokasi, tahun
+      const cfg = readRawSettings(book.Sheets['step2_convert msl'] as Record<string, { v?: unknown }> | undefined);
+      if (si < 0 && cfg.lokasi) si = STAP_STATIONS.findIndex((s) => s.nama.toUpperCase() === cfg.lokasi!.toUpperCase());
+      if (si >= 0) pickStation(si);
+      if (cfg.msl !== undefined) {
+        setMsl(cfg.msl);
+        setMslSrc('raw');
+      }
+      if (!y && cfg.year) setYear(cfg.year);
       setWb(book);
       setSheet(book.SheetNames.includes('raw') ? 'raw' : book.SheetNames[0]);
     } catch (e) {
@@ -246,14 +256,17 @@ export default function RamalanApp() {
                 ['STAP_STESEN', stesen, setStesen, ''],
                 ['STAP_ID', sid, setSid, 'Ikut nombor kod tempat stesen'],
                 ['Tahun', year, setYear, ''],
-                ['Nilai beza DL ke MSL (cm)', msl, setMsl, STATION_DEFAULTS[station.kod] ? 'Ketinggian portal = raw − nilai ini' : 'Tiada nilai simpanan untuk stesen ini, sila semak'],
-                ['Perbani: STAP_SM (cm)', sm, setSm, STATION_DEFAULTS[station.kod]?.sm !== undefined ? '' : 'Tiada nilai simpanan untuk stesen ini, sila semak'],
+                ['Nilai beza DL ke MSL (cm)', msl, setMsl,
+                  mslSrc === 'raw' ? 'Dibaca daripada fail raw (step2_convert msl, AH4). Portal = raw − nilai ini'
+                    : mslSrc === 'simpanan' ? 'Nilai simpanan stesen (fail raw tiada nilai MSL), sila semak'
+                    : 'Tiada nilai MSL untuk stesen ini, sila isi'],
+                ['Perbani: STAP_SM (cm)', sm, setSm, STATION_DEFAULTS[station.kod]?.sm !== undefined ? 'Nilai simpanan stesen' : 'Tiada nilai STAP_SM untuk stesen ini (tiada dalam fail raw), sila isi'],
               ] as [string, number, (n: number) => void, string][]
             ).map(([l, v, set, hint]) => (
               <div key={l}>
                 <label className={label}>{l}</label>
                 <input type="number" className={field} value={v} onChange={(e) => set(Number(e.target.value))} />
-                {hint && <p className="text-[11px] text-slate-400 mt-1">{hint}</p>}
+                {hint && <p className={`text-[11px] mt-1 ${/sila (isi|semak)/.test(hint) ? 'text-amber-600 font-semibold' : 'text-slate-400'}`}>{hint}</p>}
               </div>
             ))}
           </div>
