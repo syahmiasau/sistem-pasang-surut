@@ -175,3 +175,12 @@ test('Excel semakan: isi templat (sheet, STAP STN, output)', async () => {
   const perbani = strFromU8(out['xl/worksheets/sheet1.xml']);
   assert.match(perbani, /<row r="1"[^>]*>.*<c r="I1" s="2"><v>2<\/v><\/c><\/row>/);
 });
+
+test('tetapan raw: MSL, lokasi dan tahun daripada sheet step2_convert msl', async () => {
+  const { readRawSettings, STATION_DEFAULTS } = await import('./ramalan.ts');
+  assert.deepEqual(readRawSettings({ AH4: { v: 73 }, AH7: { v: ' MIRI ' }, AH10: { v: 2027 } }), { msl: 73, lokasi: 'MIRI', year: 2027 });
+  assert.deepEqual(readRawSettings({ AH4: { v: ' 33 ' } }), { msl: 33, lokasi: undefined, year: undefined });
+  assert.deepEqual(readRawSettings(undefined), {});
+  // semua 22 stesen ada nilai MSL sandaran
+  assert.equal(STAP_STATIONS.filter((s) => STATION_DEFAULTS[s.kod]?.msl === undefined).length, 0);
+});
