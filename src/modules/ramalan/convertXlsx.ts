@@ -57,10 +57,10 @@ const cellXml = (ref: string, style: string | undefined, v: Val, sst?: Map<strin
 };
 
 /** Isi sel kosong (<c r=".." s=".."/>) dalam templat */
-function fillEmptyCells(xml: string, cells: Map<string, Val>): string {
+function fillEmptyCells(xml: string, cells: Map<string, Val>, sst: Map<string, number>): string {
   return xml.replace(/<c r="([A-Z]+\d+)"(?: s="(\d+)")?\/>/g, (all, ref: string, s?: string) => {
     const v = cells.get(ref);
-    return v === undefined ? all : cellXml(ref, s, v);
+    return v === undefined ? all : cellXml(ref, s, v, sst);
   });
 }
 
@@ -118,7 +118,7 @@ export function buildConvertXlsx(template: Uint8Array, p: ConvertInput): Uint8Ar
   // 1. Grid raw dalam sheet "ki" dan "Data"
   PAIR_SHEETS.forEach(([ki, data], k) => {
     const grid = rawGrid(p.tides, p.marks, p.year, [k * 2 + 1, k * 2 + 2]);
-    for (const name of [ki, data]) write(path(name), fillEmptyCells(read(path(name)), grid));
+    for (const name of [ki, data]) write(path(name), fillEmptyCells(read(path(name)), grid, sst));
   });
 
   // 2. STAP STN: tahun (G2) & stesen (H2 = label baris stesen dalam senarai B2:B23)
