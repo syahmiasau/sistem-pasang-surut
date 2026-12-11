@@ -2,6 +2,15 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.4.2] — 2026-12-11
+
+### Dibetulkan (Ramalan STAP) — disemak dengan raw 22 stesen
+- Kedudukan kumpulan hari dibaca daripada baris `H.M.` setiap blok, jadi blok yang ada lajur kosong tambahan
+  (cth. KKB) tidak lagi kehilangan data (KKB: 332 → 365 hari).
+- Baris yang teranjak satu lajur ke kiri (cth. KUD 25–28 Feb) dibaca dengan betul.
+- Amaran baharu jika singkatan hari (M, TU, …) tidak sepadan dengan tarikh (cth. MYY 25–28 Feb).
+- Amaran H/L berturut-turut kini menyebut kemungkinan satu rekod tertinggal dalam raw.
+
 ## [1.4.1] — 2026-12-11
 
 ### Dibetulkan (Ramalan STAP)

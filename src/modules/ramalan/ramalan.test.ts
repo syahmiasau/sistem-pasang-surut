@@ -92,3 +92,23 @@ test('H/L tetap betul jika satu rekod tertinggal', () => {
   const { tides } = parseRaw(rows, 2027);
   assert.deepEqual(tides.map((t) => t.type), ['H', 'L', 'H', 'H']);
 });
+
+test('kumpulan teranjak (lajur kosong tambahan), baris teranjak ke kiri, dan semakan hari', () => {
+  const blank = () => new Array(34).fill(null);
+  const row = (cells: [number, unknown][]) => { const r = blank(); cells.forEach(([k, v]) => (r[k] = v)); return r; };
+  const hm = blank();
+  [0, 4, 8, 12, 16, 20, 24, 29].forEach((k) => (hm[k] = 'H.M.'));
+  const rows: unknown[][] = [
+    ['JANUARY  FEBRUARY'],
+    hm,
+    row([[29, 25], [30, 12], [31, 12], [32, 168]]),
+    row([[29, 'TH'], [30, 21], [31, 8], [32, 14]]),
+    row([[29, 13], [30, 30], [31, 140]]),
+  ];
+  const { tides, warnings } = parseRaw(rows, 2027);
+  assert.deepEqual(tides.map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}`), ['25/2 12:12 168', '25/2 13:30 140', '25/2 21:8 14']);
+  assert.ok(warnings.some((w) => w.includes('teranjak')));
+  assert.ok(!warnings.some((w) => w.includes('sepadan')));
+  const bad = parseRaw([['JANUARY  FEBRUARY'], hm, row([[29, 25], [30, 1], [31, 0], [32, 1]]), row([[29, 'F'], [30, 7], [31, 0], [32, 2]])], 2027);
+  assert.ok(bad.warnings.some((w) => w.includes('"F" tidak sepadan')));
+});
