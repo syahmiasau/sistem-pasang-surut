@@ -2,6 +2,12 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.6.3] — 2026-12-11
+
+### Ditambah (Ramalan STAP)
+- STAP_SM kini automatik untuk semua 22 stesen: nilai PARAS BANJIR daripada jadual "pembahagian penyediaan ramalan 2027"
+  (sama dengan nilai rujukan LAN 165, PEN 156, LUM 150, PTK 250). Pengguna hanya perlu memuat fail raw.
+
 ## [1.6.2] — 2026-12-11
 
 ### Ditambah (Ramalan STAP)
