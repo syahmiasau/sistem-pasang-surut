@@ -75,7 +75,7 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     }
     return null;
   };
-  const raw: (Omit<Tide, 'type'> & { block: number })[] = [];
+  const raw: (Omit<Tide, 'type'> & { block: number; ghost?: boolean })[] = [];
   let blockMonths: number[] | null = null;
   let block = -1;
   let curDay: Record<number, number> = {};
@@ -151,7 +151,9 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
       const base = bases[g];
       const mo = blockMonths[g < 4 ? 0 : 1];
       const at = (k: number) => `${colName(base + k)}${r + 1}`;
-      let H = num(row[base + 1], at(1));
+      // Ikut formula Excel: jam yang disimpan sebagai teks tidak dikira oleh COUNT, jadi rekod itu tercicir
+      const hourIsText = typeof row[base + 1] === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(row[base + 1] as string);
+      let H = num(row[base + 1], hourIsText ? undefined : at(1));
       let M = num(row[base + 2], at(2));
       let HT = num(row[base + 3], at(3));
       let dRaw = row[base];
@@ -165,7 +167,8 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         H = d0;
         dRaw = null;
       }
-      // Lajur hari mungkin mengandungi jam juga, cth. "25   1" (hari 25, jam 1), "TH   8" (jam 8) atau 13 (jam 13)
+      // Lajur hari mungkin mengandungi jam juga, cth. "25   1", "TH   8" atau 13. Sel jam kosong: formula Excel membacanya
+      // sebagai jam 0 (sama seperti fail rujukan LUM 25/2 00:04 dan PTK 25/2 00:54).
       if (H === null && M !== null && HT !== null && dRaw !== null && dRaw !== undefined) {
         const ds = String(dRaw).trim();
         let m: RegExpMatchArray | null;
@@ -173,14 +176,14 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
           curDay[g] = +m[1];
           dayRow[g] = r;
           checkWeekday(rows[r + 1]?.[base], +m[1], mo, `${colName(base)}${r + 2}`);
-          H = +m[2];
+          H = 0;
         } else if ((m = ds.match(/^([A-Z]{1,2})\s+(\d{1,2})$/i))) {
-          H = +m[2];
+          H = 0;
           const k = r - (dayRow[g] ?? -9);
           if (/^[ESN]$/i.test(m[1]) && curDay[g] && k >= 2 && k <= 3) marks.push({ d: curDay[g], mo, off: k, code: m[1].toUpperCase() });
         }
-        else if (/^\d{1,2}$/.test(ds)) H = +ds;
-        if (H !== null) warnings.push(`Sel ${at(0)} ("${ds}"): jam berada dalam lajur hari, telah dibaca sebagai jam ${H}`);
+        else if (/^\d{1,2}$/.test(ds)) H = 0;
+        if (H !== null) warnings.push(`Sel ${at(0)} ("${ds}"): jam berada dalam lajur hari dan sel jam kosong, dibaca sebagai jam 0 seperti formula Excel (sila betulkan raw jika perlu)`);
       } else {
         const dc = num(dRaw);
         if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) {
@@ -200,12 +203,23 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         warnings.push(`Baris ${r + 1} lajur ${colName(base)}: tarikh tidak dijumpai, diabaikan`);
         continue;
       }
+      if (hourIsText) {
+        // Excel: rekod tidak keluar dalam senarai, tetapi masih dikira dalam selang-seli H/L bulan itu
+        warnings.push(`Sel ${at(1)} ("${row[base + 1]}"): jam disimpan sebagai teks, rekod ${curDay[g]}/${mo} diabaikan seperti formula Excel (sila betulkan raw jika perlu)`);
+        raw.push({ d: curDay[g], mo, y: year, h: H, mi: M, ht: Math.round(HT), block, ghost: true });
+        continue;
+      }
+      if (H + M + HT === 0) {
+        warnings.push(`Baris ${r + 1} lajur ${colName(base + 1)}: jam + minit + tinggi = 0, rekod ${curDay[g]}/${mo} diabaikan seperti formula Excel (SUM = 0)`);
+        continue;
+      }
       raw.push({ d: curDay[g], mo, y: year, h: H, mi: M, ht: Math.round(HT), block });
     }
   });
   flushPending();
   textNums.forEach((w) => warnings.push(`Sel ${w} disimpan sebagai teks dalam Excel, telah ditukar ke nombor`));
-  raw.sort((a, b) => a.mo - b.mo || a.d - b.d || a.h - b.h || a.mi - b.mi);
+  // Susunan ikut grid (seperti Excel): bulan, hari, kemudian urutan baris dalam raw
+  raw.sort((a, b) => a.mo - b.mo || a.d - b.d);
   const seen = new Set<string>();
   const valid = raw.filter((t) => {
     const ok = new Date(Date.UTC(t.y, t.mo - 1, t.d)).getUTCMonth() === t.mo - 1;
@@ -218,23 +232,32 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     seen.add(k);
     return ok;
   }).map(({ block: _b, ...t }) => t);
-  // Jenis H/L: banding dengan air pasang/surut bersebelahan
-  const tides: Tide[] = valid.map((t, i) => {
-    const p = valid[i - 1];
-    const n = valid[i + 1];
+  // Jenis H/L ikut cara fail rujukan: selang-seli H/L dalam setiap bulan. Jenis rekod pertama bulan = banding dengan
+  // rekod seterusnya. Rekod jam-teks (tercicir dalam Excel) masih dikira dalam selang-seli.
+  const typed: (Tide & { ghost?: boolean })[] = [];
+  valid.forEach((t, i) => {
+    const prev = typed[typed.length - 1];
     let H: boolean;
-    // lebih tinggi daripada purata kedua-dua jiran = H (tahan jika satu rekod tertinggal dalam raw)
-    if (p && n) H = t.ht > (p.ht + n.ht) / 2;
-    else if (p) H = t.ht > p.ht;
-    else if (n) H = t.ht > n.ht;
-    else H = true;
-    return { ...t, type: H ? 'H' : 'L' };
+    if (prev && prev.mo === t.mo) H = prev.type === 'L';
+    else {
+      const n = valid[i + 1];
+      const p = valid[i - 1];
+      H = n && n.mo === t.mo ? t.ht > n.ht : p ? t.ht > p.ht : true;
+    }
+    typed.push({ ...t, type: H ? 'H' : 'L' });
   });
-  for (let j = 1; j < tides.length; j++) {
-    const t = tides[j];
-    if (t.type === tides[j - 1].type)
-      warnings.push(`Dua ${t.type} berturut-turut pada ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, kemungkinan satu rekod tertinggal dalam raw, sila semak`);
-  }
+  // Amaran jika selang-seli tidak sepadan dengan ketinggian (kemungkinan rekod tertinggal/tercicir)
+  let inRun = false;
+  typed.forEach((t, i) => {
+    const p = typed[i - 1];
+    const n = typed[i + 1];
+    const byHeight = p && n ? t.ht > (p.ht + n.ht) / 2 : p ? t.ht > p.ht : n ? t.ht > n.ht : true;
+    const off = (t.type === 'H') !== byHeight;
+    if (off && !inRun)
+      warnings.push(`Jenis H/L (selang-seli) tidak sepadan dengan ketinggian bermula ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, kemungkinan satu rekod tertinggal atau tercicir dalam raw, sila semak`);
+    inRun = off;
+  });
+  const tides: Tide[] = typed.filter((t) => !t.ghost).map(({ ghost: _g, ...t }) => t);
   return { tides, warnings, marks };
 }
 
@@ -249,12 +272,13 @@ export const mypsgsurutRows = (tides: Tide[], o: StapOptions) =>
 export const portalRows = (tides: Tide[], o: StapOptions) =>
   tides.map((t) => [o.id, o.negeri, o.stesen, t.d, t.mo, t.y, t.h, t.mi, t.ht - o.msl]);
 
-/** Air pasang tertinggi setiap bulan (MSL). STATUS 2 = bulan pertama yang mencapai nilai tertinggi, lain-lain 1. */
+/** Aras tertinggi setiap bulan (MSL), seperti formula Excel MAX bagi bulan itu (rekod pertama jika sama).
+ *  STATUS 2 = bulan pertama yang mencapai nilai tertinggi, lain-lain 1. */
 export function perbaniRows(tides: Tide[], o: StapOptions): number[][] {
   const rows: number[][] = [];
   for (let mo = 1; mo <= 12; mo++) {
     let best: Tide | null = null;
-    for (const t of tides) if (t.mo === mo && t.type === 'H' && (!best || t.ht > best.ht)) best = t;
+    for (const t of tides) if (t.mo === mo && (!best || t.ht > best.ht)) best = t;
     if (best) rows.push([o.stesen, best.d, best.mo, best.y, best.h, best.mi, best.ht - o.msl, o.sm, 1]);
   }
   if (rows.length) {

@@ -27,14 +27,15 @@ function sampleRows(): unknown[][] {
 }
 const opt = { id: 1, negeri: 2, stesen: 1, msl: 132, sm: 165 };
 
-test('baca jadual raw, susun ikut tarikh dan tentukan H/L', () => {
+test('baca jadual raw ikut kiraan Excel: susunan grid, H/L selang-seli setiap bulan, jam teks tercicir', () => {
   const { tides, warnings } = parseRaw(sampleRows(), 2027);
-  assert.equal(tides.length, 11);
-  assert.deepEqual(tides.slice(0, 7).map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}${t.type}`), [
-    '1/1 5:35 181H', '1/1 11:52 86L', '1/1 18:50 201H', '2/1 1:30 112L', '2/1 7:13 161H', '2/1 13:12 40L', '2/1 20:18 0L',
+  assert.equal(tides.length, 10);
+  assert.deepEqual(tides.slice(0, 6).map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}${t.type}`), [
+    // 2/1 13:12 (jam teks " 13") tercicir seperti Excel, tetapi masih dikira dalam selang-seli H/L
+    '1/1 5:35 181H', '1/1 11:52 86L', '1/1 18:50 201H', '2/1 1:30 112L', '2/1 7:13 161H', '2/1 20:18 0H',
   ]);
-  // jam yang ditaip sebagai teks tetap dibaca, dengan amaran
-  assert.ok(warnings.some((w) => w.includes('B10') && w.includes('teks')));
+  assert.equal(tides[6].type, 'L'); // Februari bermula semula: 1/2 2:18 108 < 138
+  assert.ok(warnings.some((w) => w.includes('B10') && w.includes('teks') && w.includes('diabaikan')));
 });
 
 test('format CSV sama seperti fail STAP', () => {
@@ -47,6 +48,10 @@ test('format CSV sama seperti fail STAP', () => {
   assert.equal(pt[1], '<Leave it blank>,<Masukkan ID Negeri>,<Masukkan ID Stesen>,<Masukkan Tarikh>,<Masukkan Bulan>,<Masukkan Tahun>,<Masukkan Jam>,<Masukkan Minit>,');
   assert.equal(pt[2], '1,2,1,1,1,2027,5,35,49');
   assert.ok(portalCsv(tides, opt).includes('1,2,1,2,1,2027,20,18,-132\r\n'));
+  // jam + minit + tinggi = 0 diabaikan (SUM = 0 dalam formula Excel)
+  const z = parseRaw([['JANUARY  FEBRUARY'], [1, 9, 5, -14, ...new Array(28).fill(null)], [null, 14, 53, 193, ...new Array(28).fill(null)]], 2027);
+  assert.deepEqual(z.tides.map((t) => t.h), [14]);
+  assert.ok(z.warnings.some((w) => w.includes('SUM = 0')));
   assert.ok(perbaniCsv(tides, opt).startsWith('STAP_STESEN,STAP_TARIKH,STAP_BULAN,STAP_TAHUN,STAP_JAM,STAP_MINIT,STAP_KETINGGIAN,STAP_SM,STAP_STATUS\r\n'));
 });
 
@@ -76,21 +81,24 @@ test('jam dalam lajur hari ("25   1", "TH   8", 13) dan hari dalam satu sel teks
   ];
   const { tides, warnings } = parseRaw(rows, 2027);
   const s = tides.map((x) => `${x.d}/${x.mo} ${x.h}:${x.mi} ${x.ht}${x.type}`);
-  assert.deepEqual(s.slice(0, 4), ['25/1 1:4 24L', '25/1 6:54 214H', '25/1 13:2 3L', '25/1 19:28 236H']);
+  // sel jam kosong dibaca sebagai jam 0 seperti formula Excel (rujukan LUM 25/2 00:04, PTK 25/2 00:54)
+  assert.deepEqual(s.slice(0, 4).map((x) => x.split(' ').slice(0, 2).join(' ')), ['25/1 0:4', '25/1 0:54', '25/1 0:2', '25/1 0:28']);
+  assert.ok(warnings.some((w) => w.includes('jam 0')));
   // blok teks diletakkan pada bulan yang belum ada data hari 25 (Februari)
   assert.deepEqual(s.slice(4).map((x) => x.slice(0, -1)), ['25/2 2:8 134', '25/2 7:36 77', '25/2 13:42 155', '25/2 20:43 49']);
   assert.ok(warnings.some((w) => w.includes('satu sel teks')));
 });
 
-test('H/L tetap betul jika satu rekod tertinggal', () => {
+test('H/L selang-seli dalam bulan, amaran jika tidak sepadan dengan ketinggian (rekod tertinggal)', () => {
   const r = (h: number, ht: number) => [1, h, 0, ht];
   const blank = () => new Array(32).fill(null);
   const rows: unknown[][] = [['JANUARY  FEBRUARY']];
   [[1, 4, 257], [null, 11, 8], [null, 17, 227]].forEach(([d, h, ht]) => { const x = blank(); x.splice(0, 4, d, h, 0, ht); rows.push(x); });
   [[2, 5, 248]].forEach(([d, h, ht]) => { const x = blank(); x.splice(0, 4, d, h, 0, ht); rows.push(x); });
   void r;
-  const { tides } = parseRaw(rows, 2027);
-  assert.deepEqual(tides.map((t) => t.type), ['H', 'L', 'H', 'H']);
+  const { tides, warnings } = parseRaw(rows, 2027);
+  assert.deepEqual(tides.map((t) => t.type), ['H', 'L', 'H', 'L']);
+  assert.ok(warnings.some((w) => w.includes('tidak sepadan dengan ketinggian bermula 2/1')));
 });
 
 test('kumpulan teranjak (lajur kosong tambahan), baris teranjak ke kiri, dan semakan hari', () => {
@@ -106,7 +114,8 @@ test('kumpulan teranjak (lajur kosong tambahan), baris teranjak ke kiri, dan sem
     row([[29, 13], [30, 30], [31, 140]]),
   ];
   const { tides, warnings } = parseRaw(rows, 2027);
-  assert.deepEqual(tides.map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}`), ['25/2 12:12 168', '25/2 13:30 140', '25/2 21:8 14']);
+  // susunan ikut grid (seperti Excel); baris teranjak ke kiri dibaca [jam, minit, tinggi]
+  assert.deepEqual(tides.map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}`), ['25/2 12:12 168', '25/2 21:8 14', '25/2 13:30 140']);
   assert.ok(warnings.some((w) => w.includes('teranjak')));
   assert.ok(!warnings.some((w) => w.includes('sepadan')));
   const bad = parseRaw([['JANUARY  FEBRUARY'], hm, row([[29, 25], [30, 1], [31, 0], [32, 1]]), row([[29, 'F'], [30, 7], [31, 0], [32, 2]])], 2027);
