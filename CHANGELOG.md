@@ -2,6 +2,14 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.5.1] — 2026-12-11
+
+### Dibetulkan (Ramalan STAP)
+- Excel semakan tidak lagi memaparkan ralat "repair" semasa dibuka dalam Excel. Templat kini dibina daripada fail yang
+  telah disimpan semula oleh Excel (pembetulan pengguna). Komen dan lukisan Google, `calcChain` serta tanda repair
+  dibuang. Nilai cache formula teks (`<v xml:space="preserve">`) juga dibuang dengan betul.
+- Disemak: output LAN selepas dikira semula sama sepenuhnya (0 beza sel) dengan fail pembetulan pengguna.
+
 ## [1.5.0] — 2026-12-11
 
 ### Diubah (Ramalan STAP)

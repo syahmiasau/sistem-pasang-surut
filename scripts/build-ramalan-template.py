@@ -1,4 +1,5 @@
-"""Bina templat bersih 'Excel semakan (convert)' daripada fail contoh pengguna.
+"""Bina templat bersih 'Excel semakan (convert)' daripada fail contoh pengguna (sebaik-baiknya fail yang
+telah disimpan semula oleh Microsoft Excel, supaya tiada bahagian Google yang Excel perlu "repair").
 
 Buang: nilai cache formula, data pasang surut (grid raw, perbani, mypsgsurut, portal),
 nama individu (pencipta, pengulas) dan metadata komen Google.
@@ -78,7 +79,7 @@ def strip_cached(cx):
         return cx
     # Fungsi baharu Excel mesti berawalan _xlfn. dalam fail (Google Sheets tidak menulisnya)
     cx = re.sub(r'(?<![\w.])CONCAT\(', '_xlfn.CONCAT(', cx)
-    cx = re.sub(r'<v>.*?</v>|<v/>', '', cx, flags=re.S)
+    cx = re.sub(r'<v\b[^>]*>.*?</v>|<v\b[^>]*/>', '', cx, flags=re.S)
     cx = re.sub(r'^(<c\b[^>]*?)\s+t="[^"]*"', r'\1', cx)
     return cx
 
@@ -147,22 +148,47 @@ edit('perbani', lambda s: keep_rows(s, 0))
 edit('mypsgsurut', lambda s: keep_rows(s, 2))
 edit('portal', lambda s: keep_rows(s, 2))
 
-# 4. Kira semula bila dibuka
+# 4. Kira semula bila dibuka; buang tanda repair, laluan fail tempatan dan calcChain
 wb = re.sub(r'<calcPr[^>]*/>', '<calcPr fullCalcOnLoad="1"/>', wb)
+wb = re.sub(r'<fileRecoveryPr[^>]*/>', '', wb)
+wb = re.sub(r'<mc:AlternateContent\b.*?</mc:AlternateContent>', '', wb, flags=re.S)
 open('xl/workbook.xml', 'w', encoding='utf-8').write(wb)
+if os.path.exists('xl/calcChain.xml'):
+    os.remove('xl/calcChain.xml')
+    r = open('xl/_rels/workbook.xml.rels', encoding='utf-8').read()
+    r = re.sub(r'<Relationship [^>]*calcChain[^>]*/>', '', r)
+    open('xl/_rels/workbook.xml.rels', 'w', encoding='utf-8').write(r)
+
+# Buang <dimension> (pilihan; julat berubah ikut stesen)
+for f in glob.glob('xl/worksheets/sheet*.xml'):
+    s = open(f, encoding='utf-8').read()
+    open(f, 'w', encoding='utf-8').write(re.sub(r'<dimension [^>]*/>', '', s))
+
+# Komen/lukisan Google (Excel membuangnya semasa repair): buang sepenuhnya
+for f in glob.glob('xl/worksheets/_rels/*.rels'):
+    r = open(f, encoding='utf-8').read()
+    ids = re.findall(r'<Relationship [^>]*Id="([^"]+)"[^>]*(?:comments|drawing|vmlDrawing)"[^>]*/>', r)
+    ids += re.findall(r'<Relationship [^>]*Type="[^"]*(?:comments|drawing|vmlDrawing)"[^>]*Id="([^"]+)"[^>]*/>', r)
+    r = re.sub(r'<Relationship [^>]*Type="[^"]*/(?:comments|drawing|vmlDrawing)"[^>]*/>', '', r)
+    sheet = f.replace('_rels/', '').replace('.rels', '')
+    s = open(sheet, encoding='utf-8').read()
+    s = re.sub(r'<(?:drawing|legacyDrawing) r:id="[^"]+"/>', '', s)
+    open(sheet, 'w', encoding='utf-8').write(s)
+    if '<Relationship ' in r:
+        open(f, 'w', encoding='utf-8').write(r)
+    else:
+        os.remove(f)
+shutil.rmtree('xl/drawings', ignore_errors=True)
 
 # 5. Buang nama individu & metadata komen Google
 core = open('docProps/core.xml', encoding='utf-8').read()
-core = re.sub(r'<dc:creator>.*?</dc:creator>', '', core)
+core = re.sub(r'<dc:creator>.*?</dc:creator>|<cp:lastModifiedBy>.*?</cp:lastModifiedBy>', '', core)
 open('docProps/core.xml', 'w', encoding='utf-8').write(core)
-for f in glob.glob('xl/comments*.xml'):
-    s = open(f, encoding='utf-8').read()
-    s = re.sub(r'(<t xml:space="preserve">)=+\s*ID#\S+\s*[^\n]*\(\d{4}-[^)]*\)\s*', r'\1', s)
-    open(f, 'w', encoding='utf-8').write(s)
-for f in glob.glob('xl/commentsmeta*') + glob.glob('xl/_rels/comments*.xml.rels'):
+for f in glob.glob('xl/comments*') + glob.glob('xl/_rels/comments*.xml.rels'):
     os.remove(f)
 ct = open('[Content_Types].xml', encoding='utf-8').read()
-ct = re.sub(r'<Override [^>]*PartName="/xl/commentsmeta\d*"[^>]*/>', '', ct)
+ct = re.sub(r'<Override [^>]*PartName="/xl/(?:comments|drawings/|calcChain)[^"]*"[^>]*/>', '', ct)
+ct = re.sub(r'<Override [^>]*ContentType="[^"]*"[^>]*PartName="/xl/(?:comments|drawings/|calcChain)[^"]*"[^>]*/>', '', ct)
 open('[Content_Types].xml', 'w', encoding='utf-8').write(ct)
 
 # Zip (fail [Content_Types].xml dahulu)
