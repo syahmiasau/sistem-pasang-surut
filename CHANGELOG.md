@@ -2,6 +2,16 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.7.0] — 2026-12-11
+
+### Dibaiki (Ramalan STAP)
+- MSL sentiasa diambil daripada fail raw (AH4) bagi stesen fail itu, termasuk bila stesen ditukar semula; nilai fail sebelumnya tidak terbawa.
+- Amaran merah jika MSL berbeza daripada raw, MSL sama dengan STAP_SM, atau MSL/STAP_SM tertukar, dengan butang pulihkan nilai betul.
+- Versi aplikasi dipaparkan; aplikasi kesan jika pelayar masih guna versi lama (cache) dan minta muat semula.
+
+### Ditambah (Ramalan STAP)
+- Pilihan aras STAP_KETINGGIAN perbani: MSL (lalai, raw − MSL) atau DL (nilai raw, sama nilai MAX Excel convert).
+
 ## [1.6.3] — 2026-12-11
 
 ### Ditambah (Ramalan STAP)
