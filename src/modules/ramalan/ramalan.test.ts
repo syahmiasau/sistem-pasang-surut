@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRaw, mypsgsurutCsv, portalCsv, perbaniCsv, perbaniRows, outputNames, STAP_STATIONS, type Tide } from './ramalan.ts';
+import { parseRaw, mypsgsurutCsv, portalCsv, perbaniCsv, perbaniRows, checkMslSm, outputNames, STAP_STATIONS, type Tide } from './ramalan.ts';
 
 /** Sheet raw kecil: blok JANUARY/FEBRUARY, hari 1 & 2 Januari, hari 1 Februari */
 function sampleRows(): unknown[][] {
@@ -59,6 +59,19 @@ test('perbani: tertinggi setiap bulan, STATUS 2 hanya bagi bulan pertama yang me
   const t = (mo: number, ht: number): Tide => ({ d: 1, mo, y: 2027, h: 1, mi: 0, ht, type: 'H' });
   const rows = perbaniRows([t(1, 290), t(1, 250), t(2, 300), t(3, 300)], opt);
   assert.deepEqual(rows.map((r) => [r[2], r[6], r[8]]), [[1, 158, 1], [2, 168, 2], [3, 168, 1]]);
+  // Pilihan aras DL: nilai raw tanpa tolak MSL (sama nilai MAX Excel convert)
+  const dl = perbaniRows([t(1, 290), t(1, 250), t(2, 300), t(3, 300)], { ...opt, perbaniDatum: 'dl' });
+  assert.deepEqual(dl.map((r) => [r[2], r[6], r[8]]), [[1, 290, 1], [2, 300, 2], [3, 300, 1]]);
+});
+
+test('semak MSL & STAP_SM: kesan tertukar atau berbeza daripada raw', () => {
+  assert.deepEqual(checkMslSm('LBU', 100, 159, 100), []);
+  assert.deepEqual(checkMslSm('LBU', 100, 159), []);
+  const w = checkMslSm('LBU', 159, 159, 100);
+  assert.ok(w.some((x) => x.includes('AH4 = 100')));
+  assert.ok(w.some((x) => x.includes('sama dengan STAP_SM')));
+  assert.ok(checkMslSm('LBU', 159, 170).some((x) => x.includes('sepatutnya 100')));
+  assert.ok(checkMslSm('LBU', 100, 100).some((x) => x.includes('sama dengan STAP_SM')));
 });
 
 test('nama fail ikut stesen dan tahun', () => {

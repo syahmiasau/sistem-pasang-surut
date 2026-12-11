@@ -4,18 +4,22 @@
  * Semua pemprosesan berlaku dalam pelayar.
  */
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Settings2, Table, Upload, Waves } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
-  PERBANI_HEADER, STATION_DEFAULTS, readRawSettings, STAP_STATIONS, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
+  PERBANI_HEADER, STATION_DEFAULTS, checkMslSm, readRawSettings, STAP_STATIONS, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
 } from './ramalan.ts';
 import { buildConvertXlsx } from './convertXlsx.ts';
+
+declare const __APP_VERSION__: string;
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
 type Tab = 'mypsgsurut' | 'portal' | 'perbani';
 
 /** STAP_SM yang pernah diisi pengguna, disimpan dalam pelayar ikut kod stesen */
 const SM_KEY = 'ramalan-stap-sm';
+const DATUM_KEY = 'ramalan-perbani-datum';
 const savedSm = (): Record<string, number> => {
   try {
     return JSON.parse(localStorage.getItem(SM_KEY) || '{}');
@@ -52,6 +56,21 @@ export default function RamalanApp() {
   const [sm, setSm] = useState(165);
   /** Sumber nilai MSL: raw (step2_convert msl), simpanan (jadual stesen) atau tiada */
   const [mslSrc, setMslSrc] = useState<'raw' | 'simpanan' | 'tiada'>('simpanan');
+  /** Nilai MSL daripada fail raw (AH4) dan stesen fail itu, supaya boleh dipulihkan & disemak */
+  const [rawCfg, setRawCfg] = useState<{ msl?: number; si: number } | null>(null);
+  const [datum, setDatum] = useState<'msl' | 'dl'>(() => {
+    try { return localStorage.getItem(DATUM_KEY) === 'dl' ? 'dl' : 'msl'; } catch { return 'msl'; }
+  });
+  const [newVersion, setNewVersion] = useState('');
+
+  // Semak jika pelayar masih guna versi lama (cache): banding dengan version.json terkini di pelayan
+  useEffect(() => {
+    if (APP_VERSION === 'dev') return;
+    fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.version && j.version !== APP_VERSION) setNewVersion(j.version); })
+      .catch(() => { /* abaikan */ });
+  }, []);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('mypsgsurut');
   const [result, setResult] = useState<ReturnType<typeof parseRaw> | null>(null);
@@ -60,18 +79,25 @@ export default function RamalanApp() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const station = STAP_STATIONS[stnIdx];
-  const opt = { id: sid, negeri, stesen, msl, sm };
+  const opt = { id: sid, negeri, stesen, msl, sm, perbaniDatum: datum };
+  const rawMsl = rawCfg && rawCfg.si === stnIdx ? rawCfg.msl : undefined;
+  const mslWarnings = checkMslSm(station.kod, msl, sm, rawMsl);
   const names = outputNames(station, year);
 
-  const pickStation = (i: number) => {
+  const pickStation = (i: number, raw = rawCfg) => {
     setStnIdx(i);
     setNegeri(STAP_STATIONS[i].negeri);
     setStesen(STAP_STATIONS[i].stesen);
     setSid(STAP_STATIONS[i].no);
     // Sentiasa tetapkan semula supaya nilai stesen sebelumnya tidak terbawa
     const def = STATION_DEFAULTS[STAP_STATIONS[i].kod];
-    setMsl(def?.msl ?? 0);
-    setMslSrc(def ? 'simpanan' : 'tiada');
+    if (raw && raw.si === i && raw.msl !== undefined) {
+      setMsl(raw.msl);
+      setMslSrc('raw');
+    } else {
+      setMsl(def?.msl ?? 0);
+      setMslSrc(def ? 'simpanan' : 'tiada');
+    }
     setSm(savedSm()[STAP_STATIONS[i].kod] ?? def?.sm ?? 0);
     setResult(null);
   };
@@ -80,6 +106,7 @@ export default function RamalanApp() {
     setError('');
     setResult(null);
     setFileName(f.name);
+    setRawCfg(null);
     const y = f.name.match(/(20\d\d)/);
     if (y) setYear(Number(y[1]));
     const low = f.name.toLowerCase();
@@ -89,8 +116,10 @@ export default function RamalanApp() {
       // Tetapan dalam fail raw (sheet "step2_convert msl"): beza DL ke MSL, lokasi, tahun
       const cfg = readRawSettings(book.Sheets['step2_convert msl'] as Record<string, { v?: unknown }> | undefined);
       if (si < 0 && cfg.lokasi) si = STAP_STATIONS.findIndex((s) => s.nama.toUpperCase() === cfg.lokasi!.toUpperCase());
-      if (si >= 0) pickStation(si);
-      if (cfg.msl !== undefined) {
+      const raw = { msl: cfg.msl, si };
+      setRawCfg(raw);
+      if (si >= 0) pickStation(si, raw);
+      else if (cfg.msl !== undefined) {
         setMsl(cfg.msl);
         setMslSrc('raw');
       }
@@ -125,7 +154,7 @@ export default function RamalanApp() {
       perbani: perbaniCsv(result.tides, opt),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, sid, negeri, stesen, msl, sm]);
+  }, [result, sid, negeri, stesen, msl, sm, datum]);
 
   /** Excel semakan (convert): langkah proses daripada raw, untuk semakan sahaja (bukan output akhir) */
   /** Excel semakan: isi templat contoh JUPEM (20 sheet, formula dikira semula bila dibuka dalam Excel) */
@@ -179,12 +208,23 @@ export default function RamalanApp() {
   return (
     <div className="flex-1 bg-slate-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {newVersion && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            Pelayar anda masih guna versi lama ({APP_VERSION}). Versi terkini ialah {newVersion}.
+            <button onClick={() => location.reload()} className="px-3 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold hover:bg-red-700">
+              Muat semula sekarang
+            </button>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 text-white flex items-center justify-center shadow">
             <Waves className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Ramalan STAP</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Ramalan STAP <span className="ml-1 align-middle text-[11px] font-medium text-slate-400">v{APP_VERSION}</span>
+            </h1>
             <p className="text-xs text-slate-500">
               1. Raw (jadual HLW) → 2. Convert MSL → 3. Web MyPasangSurut (hlw) → 4. Web Portal JUPEM (hlw &amp; perbani)
             </p>
@@ -287,9 +327,56 @@ export default function RamalanApp() {
               </div>
             ))}
           </div>
+          {mslWarnings.length > 0 && (
+            <div className="mt-3 space-y-1">
+              {mslWarnings.map((w, i) => (
+                <div key={i} className="flex items-start gap-2 text-xs rounded-md bg-red-50 text-red-700 px-3 py-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" /> {w}
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                {rawMsl !== undefined && msl !== rawMsl && (
+                  <button onClick={() => { setMsl(rawMsl); setMslSrc('raw'); }} className="px-3 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold hover:bg-red-700">
+                    Guna MSL daripada raw ({rawMsl})
+                  </button>
+                )}
+                {STATION_DEFAULTS[station.kod]?.sm !== undefined && sm !== STATION_DEFAULTS[station.kod]!.sm && (
+                  <button
+                    onClick={() => {
+                      const d = STATION_DEFAULTS[station.kod]!.sm!;
+                      setSm(d);
+                      try { const s = savedSm(); delete s[station.kod]; localStorage.setItem(SM_KEY, JSON.stringify(s)); } catch { /* abaikan */ }
+                    }}
+                    className="px-3 py-1.5 rounded-md border border-red-600 text-red-700 text-xs font-semibold hover:bg-red-50"
+                  >
+                    Guna STAP_SM paras banjir ({STATION_DEFAULTS[station.kod]!.sm})
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="mt-3">
+            <label className={label}>Perbani: STAP_KETINGGIAN</label>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['msl', `Aras MSL (raw − ${msl})`],
+                  ['dl', 'Aras datum carta / DL (sama nilai MAX Excel convert)'],
+                ] as ['msl' | 'dl', string][]
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  onClick={() => { setDatum(k); try { localStorage.setItem(DATUM_KEY, k); } catch { /* abaikan */ } }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold ${datum === k ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="text-[11px] text-slate-500 mt-3">
             Kiraan ikut formula Excel convert: susunan ikut grid raw, H/L selang-seli setiap bulan, rekod jam-teks atau jam + minit + tinggi = 0
-            tercicir, sel jam kosong = jam 0 (lihat amaran). Perbani: aras tertinggi setiap bulan (MSL); STATUS 2 untuk bulan pertama yang
+            tercicir, sel jam kosong = jam 0 (lihat amaran). Perbani: aras tertinggi setiap bulan ({datum === 'dl' ? 'DL, tanpa tolak MSL' : `MSL = DL − ${msl}`}); STATUS 2 untuk bulan pertama yang
             mencapai nilai paling tinggi, lain-lain STATUS 1.
           </p>
           <div className="flex items-center gap-3 mt-4">

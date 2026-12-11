@@ -10,7 +10,27 @@ export interface Tide { d: number; mo: number; y: number; h: number; mi: number;
 /** Tanda fasa bulan (E/S/N) dalam lajur hari raw; off = baris ke berapa dalam blok hari (0-3) */
 export interface MoonMark { d: number; mo: number; off: number; code: string }
 
-export interface StapOptions { id: number; negeri: number; stesen: number; msl: number; sm: number }
+export interface StapOptions {
+  id: number; negeri: number; stesen: number; msl: number; sm: number;
+  /** Aras STAP_KETINGGIAN perbani: 'msl' (lalai, raw − MSL) atau 'dl' (raw datum carta, sama nilai MAX Excel convert) */
+  perbaniDatum?: 'msl' | 'dl';
+}
+
+/** Semak nilai MSL & STAP_SM supaya tidak tertukar atau tersalah isi. Pulangkan senarai amaran. */
+export function checkMslSm(kod: string, msl: number, sm: number, rawMsl?: number): string[] {
+  const w: string[] = [];
+  const def = STATION_DEFAULTS[kod];
+  if (rawMsl !== undefined && msl !== rawMsl)
+    w.push(`Nilai MSL (${msl}) berbeza daripada fail raw (step2_convert msl, AH4 = ${rawMsl}). Portal & perbani akan salah.`);
+  if (msl && msl === sm) w.push(`Nilai MSL sama dengan STAP_SM (${sm}). Kemungkinan STAP_SM tersalah isi dalam kotak MSL.`);
+  else if (def?.sm !== undefined && msl === def.sm && msl !== def.msl)
+    w.push(`Nilai MSL (${msl}) ialah STAP_SM (paras banjir) ${kod}. MSL ${kod} sepatutnya ${def.msl}.`);
+  if (rawMsl === undefined && def && msl !== def.msl)
+    w.push(`Nilai MSL (${msl}) berbeza daripada nilai simpanan ${kod} (${def.msl}). Sila semak.`);
+  if (def?.sm !== undefined && sm !== def.sm && sm === def.msl)
+    w.push(`STAP_SM (${sm}) ialah nilai MSL ${kod}. STAP_SM ${kod} sepatutnya ${def.sm} (paras banjir).`);
+  return w;
+}
 
 export interface StapStation { no: number; kod: string; nama: string; negeri: number; stesen: number }
 
@@ -291,7 +311,7 @@ export function perbaniRows(tides: Tide[], o: StapOptions): number[][] {
   for (let mo = 1; mo <= 12; mo++) {
     let best: Tide | null = null;
     for (const t of tides) if (t.mo === mo && (!best || t.ht > best.ht)) best = t;
-    if (best) rows.push([o.stesen, best.d, best.mo, best.y, best.h, best.mi, best.ht - o.msl, o.sm, 1]);
+    if (best) rows.push([o.stesen, best.d, best.mo, best.y, best.h, best.mi, best.ht - (o.perbaniDatum === 'dl' ? 0 : o.msl), o.sm, 1]);
   }
   if (rows.length) {
     const top = Math.max(...rows.map((r) => r[6]));
