@@ -73,6 +73,9 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
   let blockMonths: number[] | null = null;
   let block = -1;
   let curDay: Record<number, number> = {};
+  /** Lajur mula setiap kumpulan hari (ikut baris "H.M." blok semasa; lalai setiap 4 lajur) */
+  const defaultBases = Array.from({ length: 8 }, (_, g) => g * 4);
+  let bases = defaultBases;
   /** Hari yang ditaip sebagai satu blok teks berbilang baris (cth. hasil salinan PDF) */
   let pending: { day: number; tides: [number, number, number][]; at: string }[] = [];
 
@@ -103,6 +106,17 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     }
   };
 
+  const WD = ['SU', 'M', 'TU', 'W', 'TH', 'F', 'SA'];
+  /** Semak singkatan hari (M, TU, ...) di bawah nombor tarikh sepadan dengan tarikh sebenar */
+  const checkWeekday = (cell: unknown, d: number, mo: number, at: string) => {
+    if (typeof cell !== 'string') return;
+    const code = cell.trim().split(/\s+/)[0].toUpperCase();
+    if (!WD.includes(code)) return;
+    const dt = new Date(Date.UTC(year, mo - 1, d));
+    if (dt.getUTCMonth() !== mo - 1) return;
+    const real = WD[dt.getUTCDay()];
+    if (real !== code) warnings.push(`Sel ${at}: hari "${code}" tidak sepadan dengan ${d}/${mo}/${year} (${real}), sila semak tarikh dalam raw`);
+  };
   rows.forEach((row, r) => {
     row = row || [];
     const c0 = row[0];
@@ -114,32 +128,53 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         block++;
         blockMonths = ms.length >= 2 ? ms.slice(0, 2) : [ms[0], ms[0] + 1];
         curDay = {};
+        bases = defaultBases;
       }
       if (c0.includes('\n')) parseTextBlock(c0, `A${r + 1}`);
-      if (ms.length || /TIME|H\.M/.test(up)) return;
+      if (ms.length || /TIME/.test(up)) return;
+    }
+    // Baris "H.M. ... (cm)": tentukan kedudukan sebenar setiap kumpulan (ada fail dengan lajur kosong tambahan)
+    const hm = row.map((v, i) => (typeof v === 'string' && /^H\.M/.test(v.trim()) ? i : -1)).filter((i) => i >= 0);
+    if (hm.length) {
+      if (hm.length === 8) bases = hm;
+      return;
     }
     if (!blockMonths) return;
     for (let g = 0; g < 8; g++) {
-      const base = g * 4;
+      const base = bases[g];
       const mo = blockMonths[g < 4 ? 0 : 1];
       const at = (k: number) => `${colName(base + k)}${r + 1}`;
       let H = num(row[base + 1], at(1));
-      const M = num(row[base + 2], at(2));
-      const HT = num(row[base + 3], at(3));
-      const dRaw = row[base];
+      let M = num(row[base + 2], at(2));
+      let HT = num(row[base + 3], at(3));
+      let dRaw = row[base];
+      // Baris teranjak ke kiri satu lajur: [jam, minit, tinggi, kosong]
+      const d0 = num(dRaw);
+      if (HT === null && H !== null && M !== null && d0 !== null && typeof dRaw === 'number' && d0 <= 23 && H <= 59 &&
+          (row[base + 3] === null || row[base + 3] === undefined)) {
+        warnings.push(`Baris ${r + 1} lajur ${colName(base)}: data teranjak satu lajur ke kiri, dibaca sebagai ${d0}:${String(H).padStart(2, '0')} ${M} cm`);
+        HT = M;
+        M = H;
+        H = d0;
+        dRaw = null;
+      }
       // Lajur hari mungkin mengandungi jam juga, cth. "25   1" (hari 25, jam 1), "TH   8" (jam 8) atau 13 (jam 13)
       if (H === null && M !== null && HT !== null && dRaw !== null && dRaw !== undefined) {
         const ds = String(dRaw).trim();
         let m: RegExpMatchArray | null;
         if ((m = ds.match(/^(\d{1,2})\s+(\d{1,2})$/))) {
           curDay[g] = +m[1];
+          checkWeekday(rows[r + 1]?.[base], +m[1], mo, `${colName(base)}${r + 2}`);
           H = +m[2];
         } else if ((m = ds.match(/^[A-Z]{1,2}\s+(\d{1,2})$/i))) H = +m[1];
         else if (/^\d{1,2}$/.test(ds)) H = +ds;
         if (H !== null) warnings.push(`Sel ${at(0)} ("${ds}"): jam berada dalam lajur hari, telah dibaca sebagai jam ${H}`);
       } else {
         const dc = num(dRaw);
-        if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) curDay[g] = dc;
+        if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) {
+          curDay[g] = dc;
+          checkWeekday(rows[r + 1]?.[base], dc, mo, `${colName(base)}${r + 2}`);
+        }
       }
       if (H === null && M === null && HT === null) continue;
       if (H === null || M === null || HT === null) {
@@ -183,7 +218,7 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
   for (let j = 1; j < tides.length; j++) {
     const t = tides[j];
     if (t.type === tides[j - 1].type)
-      warnings.push(`Dua ${t.type} berturut-turut pada ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, sila semak`);
+      warnings.push(`Dua ${t.type} berturut-turut pada ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, kemungkinan satu rekod tertinggal dalam raw, sila semak`);
   }
   return { tides, warnings };
 }
