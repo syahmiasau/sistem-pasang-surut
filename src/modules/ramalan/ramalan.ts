@@ -7,6 +7,9 @@
 
 export interface Tide { d: number; mo: number; y: number; h: number; mi: number; ht: number; type: 'H' | 'L' }
 
+/** Tanda fasa bulan (E/S/N) dalam lajur hari raw; off = baris ke berapa dalam blok hari (0-3) */
+export interface MoonMark { d: number; mo: number; off: number; code: string }
+
 export interface StapOptions { id: number; negeri: number; stesen: number; msl: number; sm: number }
 
 export interface StapStation { no: number; kod: string; nama: string; negeri: number; stesen: number }
@@ -56,8 +59,11 @@ function monthsInHeader(text: string): number[] {
  * Baca sheet raw (jadual 2 bulan sebelah-menyebelah, 4 kumpulan hari × [hari, jam, minit, ketinggian] setiap bulan).
  * rows = sheet sebagai tatasusunan 2D (baris 0 = baris 1 Excel).
  */
-export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warnings: string[] } {
+export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warnings: string[]; marks: MoonMark[] } {
   const warnings: string[] = [];
+  const marks: MoonMark[] = [];
+  /** Baris (indeks) tempat nombor hari ditemui bagi setiap kumpulan */
+  let dayRow: Record<number, number> = {};
   const textNums: string[] = [];
   const num = (v: unknown, where?: string): number | null => {
     if (v === null || v === undefined || v === '') return null;
@@ -128,6 +134,7 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         block++;
         blockMonths = ms.length >= 2 ? ms.slice(0, 2) : [ms[0], ms[0] + 1];
         curDay = {};
+        dayRow = {};
         bases = defaultBases;
       }
       if (c0.includes('\n')) parseTextBlock(c0, `A${r + 1}`);
@@ -164,18 +171,26 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         let m: RegExpMatchArray | null;
         if ((m = ds.match(/^(\d{1,2})\s+(\d{1,2})$/))) {
           curDay[g] = +m[1];
+          dayRow[g] = r;
           checkWeekday(rows[r + 1]?.[base], +m[1], mo, `${colName(base)}${r + 2}`);
           H = +m[2];
-        } else if ((m = ds.match(/^[A-Z]{1,2}\s+(\d{1,2})$/i))) H = +m[1];
+        } else if ((m = ds.match(/^([A-Z]{1,2})\s+(\d{1,2})$/i))) {
+          H = +m[2];
+          const k = r - (dayRow[g] ?? -9);
+          if (/^[ESN]$/i.test(m[1]) && curDay[g] && k >= 2 && k <= 3) marks.push({ d: curDay[g], mo, off: k, code: m[1].toUpperCase() });
+        }
         else if (/^\d{1,2}$/.test(ds)) H = +ds;
         if (H !== null) warnings.push(`Sel ${at(0)} ("${ds}"): jam berada dalam lajur hari, telah dibaca sebagai jam ${H}`);
       } else {
         const dc = num(dRaw);
         if (dc !== null && Number.isInteger(dc) && dc >= 1 && dc <= 31) {
           curDay[g] = dc;
+          dayRow[g] = r;
           checkWeekday(rows[r + 1]?.[base], dc, mo, `${colName(base)}${r + 2}`);
         }
       }
+      if (typeof dRaw === 'string' && /^[ESN]$/i.test(dRaw.trim()) && curDay[g] && r - dayRow[g] >= 2 && r - dayRow[g] <= 3)
+        marks.push({ d: curDay[g], mo, off: r - dayRow[g], code: dRaw.trim().toUpperCase() });
       if (H === null && M === null && HT === null) continue;
       if (H === null || M === null || HT === null) {
         warnings.push(`Baris ${r + 1} lajur ${colName(base + 1)}: data tidak lengkap, diabaikan`);
@@ -220,7 +235,7 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     if (t.type === tides[j - 1].type)
       warnings.push(`Dua ${t.type} berturut-turut pada ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, kemungkinan satu rekod tertinggal dalam raw, sila semak`);
   }
-  return { tides, warnings };
+  return { tides, warnings, marks };
 }
 
 const CRLF = '\r\n';

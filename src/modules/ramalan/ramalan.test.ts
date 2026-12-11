@@ -112,3 +112,57 @@ test('kumpulan teranjak (lajur kosong tambahan), baris teranjak ke kiri, dan sem
   const bad = parseRaw([['JANUARY  FEBRUARY'], hm, row([[29, 25], [30, 1], [31, 0], [32, 1]]), row([[29, 'F'], [30, 7], [31, 0], [32, 2]])], 2027);
   assert.ok(bad.warnings.some((w) => w.includes('"F" tidak sepadan')));
 });
+
+test('Excel semakan: grid raw ikut susunan fail contoh (6 baris sehari, 4 lajur sekumpulan)', async () => {
+  const { rawGrid } = await import('./convertXlsx.ts');
+  const tides = [
+    { d: 1, mo: 1, y: 2027, h: 5, mi: 35, ht: 181, type: 'H' as const },
+    { d: 1, mo: 1, y: 2027, h: 11, mi: 52, ht: 86, type: 'L' as const },
+    { d: 9, mo: 2, y: 2027, h: 1, mi: 28, ht: 277, type: 'H' as const },
+  ];
+  const g = rawGrid(tides, [{ d: 9, mo: 2, off: 2, code: 'E' }], 2027, [1, 2]);
+  assert.equal(g.get('B3'), 1);
+  assert.equal(g.get('B4'), 'F'); // 1/1/2027 hari Jumaat
+  assert.deepEqual([g.get('C3'), g.get('D3'), g.get('E3')], [5, 35, 181]);
+  assert.deepEqual([g.get('C4'), g.get('D4'), g.get('E4')], [11, 52, 86]);
+  assert.equal(g.get('F3'), 9); // hari 9 Jan, kumpulan kedua
+  assert.equal(g.get('B9'), 2); // hari 2 Jan, 6 baris ke bawah
+  assert.equal(g.get('V3'), 9); // hari 9 Feb
+  assert.equal(g.get('V5'), 'E');
+  assert.deepEqual([g.get('W3'), g.get('X3'), g.get('Y3')], [1, 28, 277]);
+  assert.equal(g.get('AD27'), undefined); // tiada 29 Feb 2027
+  assert.equal(g.get('AD21'), 28);
+});
+
+test('Excel semakan: isi templat (sheet, STAP STN, output)', async () => {
+  const { buildConvertXlsx } = await import('./convertXlsx.ts');
+  const { readFileSync } = await import('node:fs');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const tpl = new Uint8Array(readFileSync(new URL('../../../public/templates/ramalan-convert-template.xlsx', import.meta.url)));
+  const st = STAP_STATIONS[1]; // PEN
+  const tides = [
+    { d: 1, mo: 1, y: 2027, h: 5, mi: 35, ht: 181, type: 'H' as const },
+    { d: 1, mo: 1, y: 2027, h: 11, mi: 52, ht: 86, type: 'L' as const },
+  ];
+  const out = unzipSync(buildConvertXlsx(tpl, { tides, marks: [], opt: { id: 2, negeri: 3, stesen: 2, msl: 106, sm: 156 }, station: st, year: 2028 }));
+  const wb = strFromU8(out['xl/workbook.xml']);
+  assert.match(wb, /name="PEN2028"/);
+  assert.match(wb, /name="PEN2028_B"/);
+  assert.match(wb, /name="PEN2028_H"/);
+  assert.match(wb, /fullCalcOnLoad="1"/);
+  const sheets = [...wb.matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(sheets.length, 20);
+  assert.deepEqual(sheets.slice(0, 4), ['perbani', 'mypsgsurut', 'portal', 'STAP STN']);
+  const stn = strFromU8(out['xl/worksheets/sheet4.xml']);
+  assert.match(stn, /<c r="G2"[^>]*><v>2028<\/v><\/c>/);
+  const h2 = stn.match(/<c r="H2"[^>]*><v>(\d+)<\/v>/)![1];
+  const b3 = stn.match(/<c r="B3"[^>]*><v>(\d+)<\/v>/)![1]; // senarai stesen: B3 = PEN
+  assert.equal(h2, b3);
+  const ki = strFromU8(out['xl/worksheets/sheet9.xml']);
+  assert.match(ki, /<c r="C3"[^>]*><v>5<\/v><\/c><c r="D3"[^>]*><v>35<\/v><\/c><c r="E3"[^>]*><v>181<\/v><\/c>/);
+  const portal = strFromU8(out['xl/worksheets/sheet3.xml']);
+  assert.match(portal, /<row r="3"[^>]*><c r="A3" s="2"><v>2<\/v><\/c><c r="B3" s="2"><v>3<\/v><\/c><c r="C3" s="2"><v>2<\/v><\/c>/);
+  assert.match(portal, /<c r="I3" s="2"><v>75<\/v><\/c>/);
+  const perbani = strFromU8(out['xl/worksheets/sheet1.xml']);
+  assert.match(perbani, /<row r="1"[^>]*>.*<c r="I1" s="2"><v>2<\/v><\/c><\/row>/);
+});
