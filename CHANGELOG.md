@@ -2,6 +2,16 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.4.1] — 2026-12-11
+
+### Dibetulkan (Ramalan STAP)
+- **STAP_ID** kini ikut nombor kod tempat stesen (LAN = 1, PEN = 2, … LBU = 22), sama seperti fail rujukan; masih boleh diubah.
+- Nilai beza DL → MSL dan STAP_SM diisi automatik bagi LAN, PEN, LUM, PTK (dan MSL LBU).
+- **Perbani STATUS 2** hanya bagi bulan pertama yang mencapai nilai tertinggi (ikut fail PEN & PTK).
+- Raw daripada salinan PDF kini dibaca terus: jam dalam lajur hari (`25   1`, `TH   8`, `13`) dan satu hari dalam
+  satu sel teks berbilang baris (LBU); rekod berulang diabaikan.
+- Jenis H/L dibandingkan dengan purata dua jiran, supaya tetap betul jika satu rekod tertinggal dalam raw.
+
 ## [1.4.0] — 2026-12-11
 
 ### Ditambah
