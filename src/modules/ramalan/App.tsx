@@ -8,7 +8,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Settings2, Table, Upload, Waves } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
-  PERBANI_HEADER, STATION_DEFAULTS, STAP_STATIONS, Tide, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
+  PERBANI_HEADER, STATION_DEFAULTS, STAP_HEADER, STAP_PLACEHOLDER, STAP_STATIONS, Tide, mypsgsurutCsv, mypsgsurutRows,
+  outputNames, parseRaw, perbaniCsv, perbaniRows, portalCsv, portalRows,
 } from './ramalan.ts';
 
 type Tab = 'mypsgsurut' | 'portal' | 'perbani';
@@ -104,6 +105,32 @@ export default function RamalanApp() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, sid, negeri, stesen, msl, sm]);
+
+  /** Excel semakan (convert): langkah proses daripada raw, untuk semakan sahaja (bukan output akhir) */
+  const buildCheckXlsx = () => {
+    if (!result) return;
+    const out = XLSX.utils.book_new();
+    const conv = [
+      ['TARIKH', 'BULAN', 'TAHUN', 'JAM', 'MINIT', 'KETINGGIAN RAW (DL, cm)', `KETINGGIAN MSL (raw − ${msl})`, 'TYPE'],
+      ...result.tides.map((t) => [t.d, t.mo, t.y, t.h, t.mi, t.ht, t.ht - msl, t.type]),
+    ];
+    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet(conv), 'convert');
+    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet([[...PERBANI_HEADER], ...perbaniRows(result.tides, opt)]), 'perbani');
+    XLSX.utils.book_append_sheet(
+      out,
+      XLSX.utils.aoa_to_sheet([[...STAP_HEADER, 'TYPE'], STAP_PLACEHOLDER, ...mypsgsurutRows(result.tides, opt)]),
+      'mypsgsurut',
+    );
+    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet([STAP_HEADER, STAP_PLACEHOLDER, ...portalRows(result.tides, opt)]), 'portal');
+    const info = [
+      ['Fail raw', fileName], ['Sheet', sheet], ['Stesen', `${station.no}. ${station.kod} (${station.nama})`],
+      ['STAP_ID', sid], ['STAP_NEGERI', negeri], ['STAP_STESEN', stesen], ['Tahun', year], ['Beza DL ke MSL (cm)', msl], ['STAP_SM', sm],
+      [], ['Amaran'], ...(result.warnings.length ? result.warnings.map((w) => [w]) : [['Tiada']]),
+    ];
+    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet(info), 'tetapan & amaran');
+    const buf = XLSX.write(out, { bookType: 'xlsx', type: 'array' });
+    download(names.xlsx, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  };
 
   const downloadAll = () => {
     if (!files) return;
@@ -295,6 +322,15 @@ export default function RamalanApp() {
                   <Download className="w-3.5 h-3.5" /> {n}
                 </button>
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 mb-4 -mt-2">
+              <button
+                onClick={buildCheckXlsx}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400 text-slate-700 text-xs font-semibold hover:bg-slate-100"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Excel semakan (convert): {names.xlsx}
+              </button>
+              <span className="text-[11px] text-slate-500">Pilihan, untuk semak proses daripada raw sahaja. Bukan output akhir.</span>
             </div>
             <div className="flex gap-1 mb-2">
               {(['mypsgsurut', 'portal', 'perbani'] as Tab[]).map((t) => (
