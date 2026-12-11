@@ -2,6 +2,12 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.4.3] — 2026-12-11
+
+### Diubah (Ramalan STAP)
+- Output akhir hanya fail folder 3 (web MyPasangSurut: `mypsgsurut.csv`) dan folder 4 (web Portal JUPEM:
+  `hlw portal.csv`, `perbani.csv`). Muat turun Excel "convert" dibuang kerana ia hanya langkah proses.
+
 ## [1.4.2] — 2026-12-11
 
 ### Dibetulkan (Ramalan STAP) — disemak dengan raw 22 stesen

@@ -8,8 +8,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Settings2, Table, Upload, Waves } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
-  PERBANI_HEADER, STATION_DEFAULTS, STAP_HEADER, STAP_PLACEHOLDER, STAP_STATIONS, Tide, mypsgsurutCsv, mypsgsurutRows, outputNames,
-  parseRaw, perbaniCsv, perbaniRows, portalCsv, portalRows,
+  PERBANI_HEADER, STATION_DEFAULTS, STAP_STATIONS, Tide, mypsgsurutCsv, outputNames, parseRaw, perbaniCsv, portalCsv,
 } from './ramalan.ts';
 
 type Tab = 'mypsgsurut' | 'portal' | 'perbani';
@@ -106,24 +105,9 @@ export default function RamalanApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, sid, negeri, stesen, msl, sm]);
 
-  const buildXlsx = () => {
-    if (!result) return;
-    const out = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet(perbaniRows(result.tides, opt)), 'perbani');
-    XLSX.utils.book_append_sheet(
-      out,
-      XLSX.utils.aoa_to_sheet([[...STAP_HEADER, 'TYPE'], STAP_PLACEHOLDER, ...mypsgsurutRows(result.tides, opt)]),
-      'mypsgsurut',
-    );
-    XLSX.utils.book_append_sheet(out, XLSX.utils.aoa_to_sheet([STAP_HEADER, STAP_PLACEHOLDER, ...portalRows(result.tides, opt)]), 'portal');
-    const buf = XLSX.write(out, { bookType: 'xlsx', type: 'array' });
-    download(names.xlsx, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  };
-
   const downloadAll = () => {
     if (!files) return;
     const q: (() => void)[] = [
-      buildXlsx,
       () => download(names.mypsgsurut, files.mypsgsurut),
       () => download(names.portal, files.portal),
       () => download(names.perbani, files.perbani),
@@ -163,7 +147,7 @@ export default function RamalanApp() {
           <div>
             <h1 className="text-xl font-bold text-slate-900">Ramalan STAP</h1>
             <p className="text-xs text-slate-500">
-              1. Raw (jadual HLW) → 2. Convert MSL → 3. MyPasangSurut (CSV) → 4. Portal (HLW &amp; Perbani)
+              1. Raw (jadual HLW) → 2. Convert MSL → 3. Web MyPasangSurut (hlw) → 4. Web Portal JUPEM (hlw &amp; perbani)
             </p>
           </div>
         </div>
@@ -305,7 +289,6 @@ export default function RamalanApp() {
                   [names.mypsgsurut, () => download(names.mypsgsurut, files.mypsgsurut)],
                   [names.portal, () => download(names.portal, files.portal)],
                   [names.perbani, () => download(names.perbani, files.perbani)],
-                  [names.xlsx, buildXlsx],
                 ] as [string, () => void][]
               ).map(([n, fn]) => (
                 <button key={n} onClick={fn} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-700 text-blue-700 text-xs font-semibold hover:bg-blue-50">
