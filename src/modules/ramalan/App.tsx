@@ -14,6 +14,16 @@ import { buildConvertXlsx } from './convertXlsx.ts';
 
 type Tab = 'mypsgsurut' | 'portal' | 'perbani';
 
+/** STAP_SM yang pernah diisi pengguna, disimpan dalam pelayar ikut kod stesen */
+const SM_KEY = 'ramalan-stap-sm';
+const savedSm = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(SM_KEY) || '{}');
+  } catch {
+    return {};
+  }
+};
+
 function download(name: string, data: string | Blob) {
   const blob = typeof data === 'string' ? new Blob([data], { type: 'text/csv;charset=utf-8' }) : data;
   const url = URL.createObjectURL(blob);
@@ -62,7 +72,7 @@ export default function RamalanApp() {
     const def = STATION_DEFAULTS[STAP_STATIONS[i].kod];
     setMsl(def?.msl ?? 0);
     setMslSrc(def ? 'simpanan' : 'tiada');
-    setSm(def?.sm ?? 0);
+    setSm(savedSm()[STAP_STATIONS[i].kod] ?? def?.sm ?? 0);
     setResult(null);
   };
 
@@ -260,7 +270,13 @@ export default function RamalanApp() {
                   mslSrc === 'raw' ? 'Dibaca daripada fail raw (step2_convert msl, AH4). Portal = raw − nilai ini'
                     : mslSrc === 'simpanan' ? 'Nilai simpanan stesen (fail raw tiada nilai MSL), sila semak'
                     : 'Tiada nilai MSL untuk stesen ini, sila isi'],
-                ['Perbani: STAP_SM (cm)', sm, setSm, STATION_DEFAULTS[station.kod]?.sm !== undefined ? 'Nilai simpanan stesen' : 'Tiada nilai STAP_SM untuk stesen ini (tiada dalam fail raw), sila isi'],
+                ['Perbani: STAP_SM (cm)', sm, (n: number) => {
+                  setSm(n);
+                  try { localStorage.setItem(SM_KEY, JSON.stringify({ ...savedSm(), [station.kod]: n })); } catch { /* abaikan */ }
+                },
+                  savedSm()[station.kod] !== undefined ? 'Nilai yang anda isi sebelum ini (disimpan dalam pelayar)'
+                    : STATION_DEFAULTS[station.kod]?.sm !== undefined ? 'Nilai simpanan stesen'
+                    : 'Nilai tetap stesen (tiada dalam raw, sama setiap tahun): salin lajur STAP_SM fail perbani tahun lepas, sila isi. Disimpan untuk kali seterusnya'],
               ] as [string, number, (n: number) => void, string][]
             ).map(([l, v, set, hint]) => (
               <div key={l}>

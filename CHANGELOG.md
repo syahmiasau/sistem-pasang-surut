@@ -2,6 +2,12 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.6.2] — 2026-12-11
+
+### Ditambah (Ramalan STAP)
+- STAP_SM yang diisi pengguna disimpan dalam pelayar ikut stesen dan diisi semula secara automatik pada kali seterusnya.
+  STAP_SM ialah nilai tetap stesen (tiada dalam fail raw dan tidak boleh dikira daripada ramalan setahun).
+
 ## [1.6.1] — 2026-12-11
 
 ### Dibetulkan (Ramalan STAP)
