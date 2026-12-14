@@ -375,7 +375,7 @@ export default function RamalanApp() {
             </div>
           </div>
           <p className="text-[11px] text-slate-500 mt-3">
-            Kiraan ikut formula Excel convert: susunan ikut grid raw, H/L selang-seli setiap bulan, rekod jam-teks atau jam + minit + tinggi = 0
+            Kiraan ikut formula Excel convert: susunan ikut grid raw, H/L ikut ketinggian berbanding rekod sebelum & selepas, rekod jam-teks atau jam + minit + tinggi = 0
             tercicir, sel jam kosong = jam 0 (lihat amaran). Perbani: aras tertinggi setiap bulan ({datum === 'dl' ? 'DL, tanpa tolak MSL' : `MSL = DL − ${msl}`}); STATUS 2 untuk bulan pertama yang
             mencapai nilai paling tinggi, lain-lain STATUS 1.
           </p>

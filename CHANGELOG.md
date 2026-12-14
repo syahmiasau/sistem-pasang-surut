@@ -2,6 +2,16 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.7.1] — 2026-12-14
+
+### Dibaiki (Ramalan STAP)
+- Jenis H/L kini ditentukan ikut ketinggian berbanding rekod sebelum & selepas (puncak = H, lembah = L; jika di
+  antara kedua-dua jiran, ikut jiran yang lebih hampir nilainya), bukan selang-seli setiap bulan. Rekod pertama bulan
+  kini turut dibanding dengan rekod akhir bulan sebelumnya. Contoh: SDK 28/2 204 → 1/3 87 → 86 kini 87 = **L**
+  (dahulu H). Selang-seli dahulu menterbalikkan semua H/L selepas satu rekod tertinggal sehingga hujung bulan
+  (cth. CHD 373, KUD 474, GET 295, BTU 236 rekod bagi raw 2027).
+- Amaran "Dua H/L berturut-turut" menunjukkan kemungkinan rekod tertinggal dalam raw.
+
 ## [1.7.0] — 2026-12-11
 
 ### Dibaiki (Ramalan STAP)
