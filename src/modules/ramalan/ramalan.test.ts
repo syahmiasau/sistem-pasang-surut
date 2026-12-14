@@ -27,14 +27,14 @@ function sampleRows(): unknown[][] {
 }
 const opt = { id: 1, negeri: 2, stesen: 1, msl: 132, sm: 165 };
 
-test('baca jadual raw ikut kiraan Excel: susunan grid, H/L selang-seli setiap bulan, jam teks tercicir', () => {
+test('baca jadual raw ikut kiraan Excel: susunan grid, H/L ikut ketinggian, jam teks tercicir', () => {
   const { tides, warnings } = parseRaw(sampleRows(), 2027);
   assert.equal(tides.length, 10);
   assert.deepEqual(tides.slice(0, 6).map((t) => `${t.d}/${t.mo} ${t.h}:${t.mi} ${t.ht}${t.type}`), [
-    // 2/1 13:12 (jam teks " 13") tercicir seperti Excel, tetapi masih dikira dalam selang-seli H/L
-    '1/1 5:35 181H', '1/1 11:52 86L', '1/1 18:50 201H', '2/1 1:30 112L', '2/1 7:13 161H', '2/1 20:18 0H',
+    // 2/1 13:12 (jam teks " 13") tercicir seperti Excel, tetapi masih dikira sebagai jiran untuk H/L
+    '1/1 5:35 181H', '1/1 11:52 86L', '1/1 18:50 201H', '2/1 1:30 112L', '2/1 7:13 161H', '2/1 20:18 0L',
   ]);
-  assert.equal(tides[6].type, 'L'); // Februari bermula semula: 1/2 2:18 108 < 138
+  assert.equal(tides[6].type, 'L'); // 1/2 2:18 108 < 138 (2/1 bukan jiran, jarak > 24 jam)
   assert.ok(warnings.some((w) => w.includes('B10') && w.includes('teks') && w.includes('diabaikan')));
 });
 
@@ -102,16 +102,30 @@ test('jam dalam lajur hari ("25   1", "TH   8", 13) dan hari dalam satu sel teks
   assert.ok(warnings.some((w) => w.includes('satu sel teks')));
 });
 
-test('H/L selang-seli dalam bulan, amaran jika tidak sepadan dengan ketinggian (rekod tertinggal)', () => {
-  const r = (h: number, ht: number) => [1, h, 0, ht];
+test('H/L ikut ketinggian jiran, amaran jika dua H/L berturut-turut (rekod tertinggal)', () => {
   const blank = () => new Array(32).fill(null);
   const rows: unknown[][] = [['JANUARY  FEBRUARY']];
   [[1, 4, 257], [null, 11, 8], [null, 17, 227]].forEach(([d, h, ht]) => { const x = blank(); x.splice(0, 4, d, h, 0, ht); rows.push(x); });
   [[2, 5, 248]].forEach(([d, h, ht]) => { const x = blank(); x.splice(0, 4, d, h, 0, ht); rows.push(x); });
-  void r;
   const { tides, warnings } = parseRaw(rows, 2027);
-  assert.deepEqual(tides.map((t) => t.type), ['H', 'L', 'H', 'L']);
-  assert.ok(warnings.some((w) => w.includes('tidak sepadan dengan ketinggian bermula 2/1')));
+  assert.deepEqual(tides.map((t) => t.type), ['H', 'L', 'H', 'H']);
+  assert.ok(warnings.some((w) => w.includes('Dua H berturut-turut') && w.includes('2/1 5:00')));
+});
+
+test('rekod pertama bulan dibanding dengan rekod bulan sebelumnya (SDK 28/2 204 -> 1/3 87 -> 86 ialah L)', () => {
+  const blank = () => new Array(32).fill(null);
+  const put = (r: unknown[], k: number, c: unknown[]) => { c.forEach((v, j) => (r[k + j] = v)); return r; };
+  const rows: unknown[][] = [
+    ['JANUARY  FEBRUARY'],
+    put(blank(), 28, [28, 2, 30, 104]), put(blank(), 28, ['SU', 7, 10, 89]), put(blank(), 28, [null, 15, 23, 204]),
+    ['MARCH  APRIL'],
+    put(blank(), 0, [1, 2, 0, 87]), put(blank(), 0, ['M', 4, 30, 86]), put(blank(), 0, ['S', 16, 20, 193]),
+    put(blank(), 0, [2, 3, 30, 72]),
+  ];
+  const { tides } = parseRaw(rows, 2027);
+  assert.deepEqual(tides.map((t) => `${t.d}/${t.mo} ${t.ht}${t.type}`), ['28/2 104H', '28/2 89L', '28/2 204H', '1/3 87L', '1/3 86L', '1/3 193H', '2/3 72L']);
+  // H/L tidak lagi terbalik selepas rekod tertinggal sehingga hujung bulan
+  assert.equal(tides.filter((t) => t.mo === 3 && t.type === 'H').map((t) => t.ht).join(), '193');
 });
 
 test('kumpulan teranjak (lajur kosong tambahan), baris teranjak ke kiri, dan semakan hari', () => {

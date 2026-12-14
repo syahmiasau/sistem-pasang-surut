@@ -236,7 +236,7 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
         continue;
       }
       if (hourIsText) {
-        // Excel: rekod tidak keluar dalam senarai, tetapi masih dikira dalam selang-seli H/L bulan itu
+        // Excel: rekod tidak keluar dalam senarai, tetapi masih dikira sebagai jiran untuk H/L
         warnings.push(`Sel ${at(1)} ("${row[base + 1]}"): jam disimpan sebagai teks, rekod ${curDay[g]}/${mo} diabaikan seperti formula Excel (sila betulkan raw jika perlu)`);
         raw.push({ d: curDay[g], mo, y: year, h: H, mi: M, ht: Math.round(HT), block, ghost: true });
         continue;
@@ -264,30 +264,33 @@ export function parseRaw(rows: unknown[][], year: number): { tides: Tide[]; warn
     seen.add(k);
     return ok;
   }).map(({ block: _b, ...t }) => t);
-  // Jenis H/L ikut cara fail rujukan: selang-seli H/L dalam setiap bulan. Jenis rekod pertama bulan = banding dengan
-  // rekod seterusnya. Rekod jam-teks (tercicir dalam Excel) masih dikira dalam selang-seli.
-  const typed: (Tide & { ghost?: boolean })[] = [];
-  valid.forEach((t, i) => {
-    const prev = typed[typed.length - 1];
-    let H: boolean;
-    if (prev && prev.mo === t.mo) H = prev.type === 'L';
-    else {
-      const n = valid[i + 1];
-      const p = valid[i - 1];
-      H = n && n.mo === t.mo ? t.ht > n.ht : p ? t.ht > p.ht : true;
+  // Jenis H/L ikut ketinggian berbanding dua jiran (termasuk rekod bulan sebelum/selepas), bukan selang-seli:
+  //  - puncak setempat = H, lembah setempat = L;
+  //  - jika nilai berada di antara kedua-dua jiran (cth. 204 -> 87 -> 86, biasanya kerana satu rekod tertinggal
+  //    dalam raw), ikut jiran yang lebih hampir nilainya (lebih tinggi daripada purata jiran = H).
+  // Selang-seli bulanan (cara formula Excel) menterbalikkan semua H/L selepas satu rekod tertinggal sehingga
+  // hujung bulan, dan rekod pertama bulan hanya dibanding dengan rekod seterusnya (cth. SDK 1/3 87 jadi H).
+  // Rekod jam-teks (tercicir dalam Excel) masih dikira sebagai jiran.
+  const typeOf = (t: { ht: number }, p?: { ht: number }, n?: { ht: number }): 'H' | 'L' => {
+    if (p && n) {
+      if ((t.ht > p.ht && t.ht >= n.ht) || (t.ht >= p.ht && t.ht > n.ht)) return 'H';
+      if ((t.ht < p.ht && t.ht <= n.ht) || (t.ht <= p.ht && t.ht < n.ht)) return 'L';
+      return t.ht * 2 > p.ht + n.ht ? 'H' : 'L';
     }
-    typed.push({ ...t, type: H ? 'H' : 'L' });
-  });
-  // Amaran jika selang-seli tidak sepadan dengan ketinggian (kemungkinan rekod tertinggal/tercicir)
-  let inRun = false;
+    const o = p ?? n;
+    return o ? (t.ht > o.ht ? 'H' : 'L') : 'H';
+  };
+  // Jiran hanya dikira jika pada hari yang sama atau hari bersebelahan (bukan merentas hari/bulan yang tiada data).
+  // Banding tarikh sahaja, kerana jam boleh dibaca sebagai 0 bagi sel jam kosong.
+  const day = (t: Omit<Tide, 'type'>) => Date.UTC(t.y, t.mo - 1, t.d) / 86400000;
+  const near = (a?: Omit<Tide, 'type'>, b?: Omit<Tide, 'type'>) => (a && b && Math.abs(day(a) - day(b)) <= 1 ? a : undefined);
+  const typed: (Tide & { ghost?: boolean })[] = valid.map((t, i) => ({ ...t, type: typeOf(t, near(valid[i - 1], t), near(valid[i + 1], t)) }));
+  // Amaran jika dua H atau dua L berturut-turut (kemungkinan rekod tertinggal/tercicir dalam raw)
+  const hm = (t: Tide) => `${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}`;
   typed.forEach((t, i) => {
     const p = typed[i - 1];
-    const n = typed[i + 1];
-    const byHeight = p && n ? t.ht > (p.ht + n.ht) / 2 : p ? t.ht > p.ht : n ? t.ht > n.ht : true;
-    const off = (t.type === 'H') !== byHeight;
-    if (off && !inRun)
-      warnings.push(`Jenis H/L (selang-seli) tidak sepadan dengan ketinggian bermula ${t.d}/${t.mo} ${t.h}:${String(t.mi).padStart(2, '0')}, kemungkinan satu rekod tertinggal atau tercicir dalam raw, sila semak`);
-    inRun = off;
+    if (p && p.type === t.type)
+      warnings.push(`Dua ${t.type} berturut-turut pada ${hm(p)} (${p.ht}) dan ${hm(t)} (${t.ht}), kemungkinan satu rekod tertinggal atau tercicir dalam raw, sila semak`);
   });
   const tides: Tide[] = typed.filter((t) => !t.ghost).map(({ ghost: _g, ...t }) => t);
   return { tides, warnings, marks };
