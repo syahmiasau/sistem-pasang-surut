@@ -42,7 +42,7 @@ export const DailyMonthlyMeanTable: React.FC<DailyMonthlyMeanTableProps> = ({
 
         {/* Boxed Grid Table with Pure White Cells & Crisp Black Borders */}
         <div className="overflow-x-auto">
-          <table className="w-full text-center border-collapse border-2 border-black text-[10px] sm:text-[11px] font-sans tabular-nums">
+          <table className="w-full text-center border-collapse border-2 border-black text-[11px] sm:text-[12px] font-sans tabular-nums">
             <thead>
               <tr className="bg-white font-bold text-black border-b-2 border-black">
                 <th className="py-1.5 px-1 text-center font-bold border border-black w-11">

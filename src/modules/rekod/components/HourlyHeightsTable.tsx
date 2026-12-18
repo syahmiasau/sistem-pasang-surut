@@ -142,7 +142,7 @@ export const HourlyHeightsTable: React.FC<HourlyHeightsTableProps> = ({
 
           {/* Crisp Black Boxed Grid Table */}
           <div className="overflow-x-auto flex-1 flex flex-col">
-            <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[8px] sm:text-[8.5px] leading-none select-text font-sans tabular-nums">
+            <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[9.5px] sm:text-[10px] leading-none select-text font-sans tabular-nums">
               <thead>
                 <tr className="bg-white font-bold text-black border-b-2 border-black">
                   <th className="py-1 px-0 text-center border border-black w-8 font-bold">
