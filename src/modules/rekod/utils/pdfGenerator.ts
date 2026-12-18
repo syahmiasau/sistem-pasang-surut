@@ -6,7 +6,13 @@ import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
  * Bawah kandungan halaman M TABLE (mm). Jadual dikecilkan supaya tidak memenuhi halaman
  * dan ada ruang lapang ~34 mm di atas nombor halaman (289 mm); asal 279 mm.
  */
-const M_TABLE_BOTTOM_MM = 255;
+const M_TABLE_BOTTOM_MM = 255 + 10;
+
+/**
+ * Kandungan halaman M TABLE (nama stesen/tarikh, jadual & nota) dialihkan 10 mm ke bawah;
+ * tajuk halaman kekal pada kedudukan standard buku. Margin jilidan kiri 30 mm tidak berubah.
+ */
+const M_TABLE_SHIFT_MM = 10;
 import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf.ts';
 import type { PageNumbering } from '../../../lib/pageNumbering.tsx';
 
@@ -117,10 +123,10 @@ function renderMonthlyHourlyPdfPage(
   doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
-  doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
-  doc.text(`${monthEng} ${settings.year}`, colX0 + totalW, 34.5, { align: 'right' });
+  doc.text(settings.stationName.toUpperCase(), colX0, 34.5 + M_TABLE_SHIFT_MM);
+  doc.text(`${monthEng} ${settings.year}`, colX0 + totalW, 34.5 + M_TABLE_SHIFT_MM, { align: 'right' });
 
-  const startY = 38.0;
+  const startY = 38.0 + M_TABLE_SHIFT_MM;
   const headerH = 6.5;
   const daysInMonth = new Date(settings.year, month, 0).getDate();
   // Isi halaman A4: nota terakhir berakhir ~255 mm; ruang bawah untuk nombor halaman
@@ -254,8 +260,9 @@ function renderMonthlyHourlyPdfPage(
   doc.setFont(fontFor(doc), 'normal');
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
-  doc.text('NOTE: All values are in centimeters above Zero of Tide Gauge', colX0, footerY + mmslBoxH + 7.0);
-  doc.text('Underlined values denote High water or Low water', colX0, footerY + mmslBoxH + 11.5);
+  // Nota di tengah lebar jadual, sedikit jauh dari kotak MMSL
+  doc.text('NOTE: All values are in centimeters above Zero of Tide Gauge', colX0 + totalW / 2, footerY + mmslBoxH + 9.0, { align: 'center' });
+  doc.text('Underlined values denote High water or Low water', colX0 + totalW / 2, footerY + mmslBoxH + 13.5, { align: 'center' });
 }
 
 function renderDailyMonthlyMeanPdfPage(
@@ -280,12 +287,12 @@ function renderDailyMonthlyMeanPdfPage(
   doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
   doc.setTextColor(0, 0, 0);
-  doc.text(settings.stationName.toUpperCase(), colX0, 34.5);
-  doc.text(String(settings.year), colX0 + totalW, 34.5, { align: 'right' });
+  doc.text(settings.stationName.toUpperCase(), colX0, 34.5 + M_TABLE_SHIFT_MM);
+  doc.text(String(settings.year), colX0 + totalW, 34.5 + M_TABLE_SHIFT_MM, { align: 'right' });
 
   // Kedudukan tajuk & jadual sama seperti halaman Jadual Jam (tajuk 21 mm + garis 27/28.2 mm,
   // stesen 34.5 mm, jadual 38 mm); baris diregang supaya kotak YMSL berakhir ~255 mm (ruang nombor halaman).
-  const startY = 38.0;
+  const startY = 38.0 + M_TABLE_SHIFT_MM;
   const headerH = 6.9;
   const rowH = (M_TABLE_BOTTOM_MM - startY - headerH - 6.2 - 18.0) / 31;
   const totalDataH = headerH + 31 * rowH;

@@ -44,16 +44,17 @@ export const fontFor = (doc: jsPDF) => (ready.has(doc) ? BOOK_FONT : 'helvetica'
  * Tajuk halaman seragam (gaya "HARMONIC ANALYSIS"): tajuk tebal di tengah pada garis dasar
  * 21 mm (di tengah), garis tebal 0.8 mm pada 27 mm dan garis nipis 0.2 mm pada 28.2 mm.
  */
-export function drawBookPageTitle(doc: jsPDF, title: string, x0 = 30, x1 = 198) {
+/** Tajuk halaman buku. `yOffset` (mm) mengalihkan tajuk & garisan ke bawah (lalai 0 = kedudukan standard). */
+export function drawBookPageTitle(doc: jsPDF, title: string, x0 = 30, x1 = 198, yOffset = 0) {
   doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(20.16);
   doc.setTextColor(0, 0, 0);
-  doc.text(title, (x0 + x1) / 2, 21, { align: 'center' });
+  doc.text(title, (x0 + x1) / 2, 21 + yOffset, { align: 'center' });
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.8);
-  doc.line(x0, 27, x1, 27);
+  doc.line(x0, 27 + yOffset, x1, 27 + yOffset);
   doc.setLineWidth(0.2);
-  doc.line(x0, 28.2, x1, 28.2);
+  doc.line(x0, 28.2 + yOffset, x1, 28.2 + yOffset);
 }
 
 /** Nombor halaman di bawah tengah ruang teks. */
