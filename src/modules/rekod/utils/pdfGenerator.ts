@@ -9,8 +9,8 @@ import { MONTH_ABBR_PDF, MONTH_NAMES_ENGLISH } from './shdParser.ts';
 const M_TABLE_BOTTOM_MM = 255 + 10;
 
 /**
- * Halaman M TABLE dialihkan 10 mm ke bawah (tajuk, nama stesen, jadual & nota) supaya
- * ruang atas dan bawah seimbang. Margin jilidan kiri 30 mm tidak berubah.
+ * Kandungan halaman M TABLE (nama stesen/tarikh, jadual & nota) dialihkan 10 mm ke bawah;
+ * tajuk halaman kekal pada kedudukan standard buku. Margin jilidan kiri 30 mm tidak berubah.
  */
 const M_TABLE_SHIFT_MM = 10;
 import { embedBookFonts, fontFor, drawBookPageTitle, drawPageNumber } from '../../../lib/bookPdf.ts';
@@ -117,7 +117,7 @@ function renderMonthlyHourlyPdfPage(
   const centerX = colX0 + totalW / 2; // 114.0mm
 
   // Tajuk halaman gaya "HARMONIC ANALYSIS" (kedudukan sama pada setiap halaman)
-  drawBookPageTitle(doc, 'TABLE OF HOURLY HEIGHTS', colX0, colX0 + totalW, M_TABLE_SHIFT_MM);
+  drawBookPageTitle(doc, 'TABLE OF HOURLY HEIGHTS', colX0, colX0 + totalW);
 
   // Sub-header row: Left station name, Right month & year (Monospace bold)
   doc.setFont(fontFor(doc), 'bold');
@@ -282,7 +282,7 @@ function renderDailyMonthlyMeanPdfPage(
   const centerX = colX0 + totalW / 2; // 114.0mm
 
   // Tajuk halaman gaya "HARMONIC ANALYSIS" (kedudukan sama pada setiap halaman)
-  drawBookPageTitle(doc, 'DAILY AND MONTHLY MEAN SEA LEVELS', colX0, colX0 + totalW, M_TABLE_SHIFT_MM);
+  drawBookPageTitle(doc, 'DAILY AND MONTHLY MEAN SEA LEVELS', colX0, colX0 + totalW);
 
   doc.setFont(fontFor(doc), 'bold');
   doc.setFontSize(10);
