@@ -103,7 +103,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
                 </div>
 
                 {/* Crisp Boxed Table of 24 Hours in Portrait */}
-                <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[8px] leading-none font-sans tabular-nums">
+                <table className="flex-1 w-full text-center border-collapse border-2 border-black text-[10px] leading-none font-sans tabular-nums">
                   <thead>
                     <tr className="bg-white font-bold text-black border-b-2 border-black">
                       <th className="py-1 px-0 text-center border border-black w-7 font-bold">
@@ -196,7 +196,7 @@ export const BookPrintView: React.FC<BookPrintViewProps> = ({
             </div>
 
             {/* Boxed Grid Table with Pure White Cells & Crisp Black Borders */}
-            <table className="w-full text-center border-collapse border-2 border-black text-[9.5px] font-sans tabular-nums">
+            <table className="w-full text-center border-collapse border-2 border-black text-[11px] font-sans tabular-nums">
               <thead>
                 <tr className="bg-white font-bold text-black border-b-2 border-black">
                   <th className="py-1.5 px-1 text-center font-bold border border-black w-11">

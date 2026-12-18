@@ -134,7 +134,7 @@ function renderMonthlyHourlyPdfPage(
 
   // Header texts
   doc.setFont(fontFor(doc), 'bold');
-  doc.setFontSize(7.5);
+  doc.setFontSize(8.5);
   doc.setTextColor(0, 0, 0);
   doc.text('DAY', colX0 + dayColW / 2, startY + 4.45, { align: 'center' });
 
@@ -149,12 +149,12 @@ function renderMonthlyHourlyPdfPage(
   // Rows 1..daysInMonth
   for (let d = 1; d <= daysInMonth; d++) {
     const rowTopY = startY + headerH + (d - 1) * rowH;
-    const textY = rowTopY + rowH / 2 + 1.2; // tengah baris
+    const textY = rowTopY + rowH / 2 + 1.4; // tengah baris (tulisan 8 pt)
     const dRec = monthRec?.days.find((rec) => rec.day === d);
 
     // DAY column (bold)
     doc.setFont(fontFor(doc), 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.5);
     doc.setTextColor(0, 0, 0);
     doc.text(String(d), colX0 + dayColW / 2, textY, { align: 'center' });
 
@@ -166,12 +166,12 @@ function renderMonthlyHourlyPdfPage(
 
         if (val === 0) {
           doc.setFont(fontFor(doc), 'normal');
-          doc.setFontSize(6.6);
+          doc.setFontSize(7.5);
           doc.setTextColor(148, 163, 184);
           doc.text('-', cellCenterX, textY, { align: 'center' });
         } else {
           doc.setFont(fontFor(doc), isExtrema ? 'bold' : 'normal');
-          doc.setFontSize(7.0);
+          doc.setFontSize(8);
           doc.setTextColor(0, 0, 0);
           doc.text(String(val), cellCenterX, textY, { align: 'center' });
 
@@ -179,7 +179,7 @@ function renderMonthlyHourlyPdfPage(
             const tw = doc.getTextWidth(String(val));
             doc.setDrawColor(0, 0, 0);
             doc.setLineWidth(0.22);
-            doc.line(cellCenterX - tw / 2, textY + 0.78, cellCenterX + tw / 2, textY + 0.78);
+            doc.line(cellCenterX - tw / 2, textY + 0.85, cellCenterX + tw / 2, textY + 0.85);
           }
         }
       }
@@ -188,12 +188,12 @@ function renderMonthlyHourlyPdfPage(
       const meanX = colX0 + dayColW + 24 * hourColW + meanColW / 2;
       if (dRec.mean !== null) {
         doc.setFont(fontFor(doc), 'bold');
-        doc.setFontSize(7.2);
+        doc.setFontSize(8);
         doc.setTextColor(0, 0, 0);
         doc.text(dRec.mean.toFixed(1), meanX, textY, { align: 'center' });
       } else {
         doc.setFont(fontFor(doc), 'normal');
-        doc.setFontSize(7.2);
+        doc.setFontSize(8);
         doc.setTextColor(148, 163, 184);
         doc.text('-', meanX, textY, { align: 'center' });
       }
@@ -298,7 +298,7 @@ function renderDailyMonthlyMeanPdfPage(
 
   // Header labels
   doc.setFont(fontFor(doc), 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   doc.setTextColor(0, 0, 0);
   doc.text('DAY', colX0 + dayColW / 2, startY + 4.65, { align: 'center' });
 
@@ -310,17 +310,17 @@ function renderDailyMonthlyMeanPdfPage(
   // Rows 1..31
   for (let d = 1; d <= 31; d++) {
     const rowTopY = startY + headerH + (d - 1) * rowH;
-    const textY = rowTopY + rowH / 2 + 1.25; // tengah baris
+    const textY = rowTopY + rowH / 2 + 1.4; // tengah baris (tulisan 9.5 pt)
 
     // Bold DAY
     doc.setFont(fontFor(doc), 'bold');
-    doc.setFontSize(8.5);
+    doc.setFontSize(9.5);
     doc.setTextColor(0, 0, 0);
     doc.text(String(d), colX0 + dayColW / 2, textY, { align: 'center' });
 
     // Values: blank white cells if non-existent or invalid
     doc.setFont(fontFor(doc), 'normal');
-    doc.setFontSize(8.5);
+    doc.setFontSize(9.5);
     for (let m = 1; m <= 12; m++) {
       const daysInMonth = new Date(settings.year, m, 0).getDate();
       if (d > daysInMonth) continue;
@@ -346,7 +346,7 @@ function renderDailyMonthlyMeanPdfPage(
   // MMSL Row
   const mmslY = startY + totalDataH;
   doc.setFont(fontFor(doc), 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   doc.setTextColor(0, 0, 0);
   doc.text('MMSL', colX0 + dayColW / 2, mmslY + 4.35, { align: 'center' });
 
