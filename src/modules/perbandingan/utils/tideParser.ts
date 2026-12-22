@@ -196,7 +196,8 @@ export function extractShdDayBlocks(text: string): ParsedShdDayRaw[] {
         const readings: (number | null)[] = [];
         for (let h = 0; h < 24; h++) {
           const rawV = parseFloat(tokens[3 + h]);
-          readings.push(isNaN(rawV) ? null : Math.round(rawV));
+          // 0 ialah penanda "tiada bacaan" dalam fail SHD/JUPEM (lihat formatToJupem)
+          readings.push(isNaN(rawV) || rawV === 0 ? null : Math.round(rawV));
         }
         let statedSum: number | null = null;
         let statedMean: number | null = null;
@@ -267,7 +268,10 @@ export function extractShdDayBlocks(text: string): ParsedShdDayRaw[] {
           if (readings.length < 24) {
             rawTokens.push(tok);
             const num = parseFloat(tok);
-            if (isNaN(num) || tok === '-' || tok === 'NA' || tok === 'null') {
+            // #N/A, '-', NA, null dan 0 semuanya bermaksud jam tiada bacaan.
+            // 0 ialah penanda kosong yang ditulis oleh formatToJupem & fail "0,0",
+            // jadi ia tidak boleh dilukis sebagai aras air 0 cm.
+            if (isNaN(num) || num === 0 || tok === '-' || tok === 'NA' || tok === 'null') {
               readings.push(null);
             } else {
               readings.push(Math.round(num));
@@ -317,6 +321,15 @@ export function extractShdDayBlocks(text: string): ParsedShdDayRaw[] {
           }
         }
         break;
+      }
+
+      // Hari bertanda "0,0" (jumlah & purata sifar) bermaksud hari tak lengkap: bacaan 0
+      // dalam hari itu ialah "tiada bacaan", bukan aras air 0 cm. Jadikan null supaya graf
+      // tidak jatuh ke paras sifar dan peratus kelengkapan dikira betul.
+      if (statedSum === 0 && (statedMean === null || statedMean === 0)) {
+        for (let h = 0; h < readings.length; h++) {
+          if (readings[h] === 0) readings[h] = null;
+        }
       }
 
       blocks.push({
@@ -484,7 +497,7 @@ export function completeFullYearWithZeroAndDates(
         } else {
           // TARIKH & JAM SHD YANG TIADA (TAKDE):
           isOriginalFlag.push(false);
-          let assignedVal = 0;
+          let assignedVal: number | null = null;
 
           if (mode === 'tidal_interpolate') {
             // Interpolasikan tarikh takde menggunakan ramalan pasang surut astronomi
@@ -492,8 +505,10 @@ export function completeFullYearWithZeroAndDates(
             assignedVal = calcTide;
             tidalInterpolatedCount++;
           } else {
-            // Sifar (zero_pad) atau sedia untuk linear_interpolate
-            assignedVal = 0;
+            // zero_pad / linear_interpolate: biarkan kosong (null) dalam ruang kerja.
+            // formatToJupem tetap menulis 0 bagi jam kosong semasa eksport (piawai JUPEM),
+            // tetapi graf & semakan anomali tidak melihat 0 cm palsu (tiada spike / luar had).
+            assignedVal = null;
             missingHoursFilledZeroCount++;
           }
 
@@ -794,7 +809,15 @@ export function detectAnomalies(points: TidePoint[]): import('../types').Anomaly
         // Only compare adjacent hours on same or consecutive day
         if (timeDiff === 1) {
           const rateOfChange = Math.abs(p.val - prev.val);
-          if (rateOfChange > 50) {
+          // Air pasang besar boleh naik/turun > 50 cm/jam secara sah (cth. Sandakan ~53 cm/jam),
+          // tetapi lengkungnya licin. Spike sebenar terkeluar dari purata jam sebelum & selepas.
+          const next = sortedPoints[i + 1];
+          const hasNext = next && next.val !== null && (next.h - p.h + 24) % 24 === 1;
+          const offCurve = hasNext
+            ? Math.abs(p.val - (prev.val + (next.val as number)) / 2) > 25
+            : rateOfChange > 100;
+          // Jam selepas spike (kembali ke paras biasa) bukan spike baharu
+          if (rateOfChange > 50 && offCurve && prev.anomaly !== 'spike') {
             p.anomaly = 'spike';
             anomalies.push({
               index: points.indexOf(p),
@@ -1005,6 +1028,132 @@ export function parseJupemVerticalFile(text: string): JupemParsedDay[] {
 }
 
 /**
+ * Gabungkan hari-hari cerapan (OBS) dan ramalan (PRE) kepada satu tahun penuh (1 Jan - 31 Dis).
+ * - Jam / tarikh tanpa bacaan dibiarkan null (eksport SHD tetap menulis 0).
+ * - Data tahun lain tidak mengisi jam kosong tahun sasaran (kecuali fail langsung tiada tahun sasaran).
+ * - Fail bertindih dengan nilai berbeza dilaporkan dalam conflictPairs; bacaan pertama dikekalkan.
+ */
+export function buildYearFromObsAndPre(
+  preDays: JupemParsedDay[],
+  obsDays: (JupemParsedDay & { srcName?: string })[],
+  targetYear: number,
+  autoFillPredictions = false
+) {
+  const preYears = Array.from(new Set(preDays.map(d => d.year)));
+  const obsYears = Array.from(new Set(obsDays.map(d => d.year)));
+
+  // Build maps (support both exact Y-M-D-H and fallback M-D-H for incomplete dates)
+  // Padanan ikut bulan-hari-jam (tanpa tahun) HANYA jika fail itu langsung tiada data tahun sasaran.
+  // Jika ada, data tahun lain tidak boleh mengisi jam kosong (cth. Dis 2024 mengisi Dis 2025).
+  const allowPreMDH = !preYears.includes(targetYear);
+  const allowObsMDH = !obsYears.includes(targetYear);
+
+  const preMap = new Map<string, number>();
+  const preMapMDH = new Map<string, number>();
+  preDays.forEach(d => {
+    d.readings.forEach((val, h) => {
+      if (val !== null) {
+        preMap.set(`${d.year}-${d.month}-${d.day}-${h}`, val);
+        preMapMDH.set(`${d.month}-${d.day}-${h}`, val);
+      }
+    });
+  });
+  
+  const obsMap = new Map<string, number>();
+  const obsSrc = new Map<string, string>();
+  const obsMapMDH = new Map<string, number>();
+  const existingObsDates = new Set<string>();
+  const conflictPairs = new Map<string, number>();
+  const otherYearDays = new Map<number, number>();
+  obsDays.forEach(d => {
+    if (d.year !== targetYear && d.readings.some(r => r !== null && r !== 0)) {
+      otherYearDays.set(d.year, (otherYearDays.get(d.year) || 0) + 1);
+    }
+    if (d.readings.some(r => r !== null && r !== 0) && (d.year === targetYear || allowObsMDH)) {
+      existingObsDates.add(`${d.month}-${d.day}`);
+    }
+    d.readings.forEach((val, h) => {
+      // null & 0 = tiada bacaan: jangan sekali-kali timpa bacaan sah daripada fail lain
+      if (val === null || val === 0) return;
+      const key = `${d.year}-${d.month}-${d.day}-${h}`;
+      const prev = obsMap.get(key);
+      if (prev !== undefined && prev !== val) {
+        const pair = `${obsSrc.get(key)} ↔ ${d.srcName ?? 'fail'}`;
+        conflictPairs.set(pair, (conflictPairs.get(pair) || 0) + 1);
+        return; // kekalkan bacaan pertama; pengguna diberi amaran
+      }
+      obsMap.set(key, val);
+      obsSrc.set(key, d.srcName ?? 'fail');
+      obsMapMDH.set(`${d.month}-${d.day}-${h}`, val);
+    });
+  });
+  
+  // Generate merged points for target year (12 months, 1 Jan - 31 Dec)
+  const mergedPoints: TidePoint[] = [];
+  let obsFilledCount = 0;
+  let preFilledCount = 0;
+  let zeroFilledCount = 0;
+  let totalDaysInYear = 0;
+  
+  for (let m = 1; m <= 12; m++) {
+    const numDays = new Date(targetYear, m, 0).getDate();
+    totalDaysInYear += numDays;
+    for (let d = 1; d <= numDays; d++) {
+      for (let h = 0; h < 24; h++) {
+        const key = `${targetYear}-${m}-${d}-${h}`;
+        const mdhKey = `${m}-${d}-${h}`;
+        
+        // Get prediction (null if no prediction file was uploaded)
+        let predVal: number | null = null;
+        const mappedPred = preMap.get(key) ?? (allowPreMDH ? preMapMDH.get(mdhKey) : undefined);
+        if (mappedPred !== undefined) {
+          predVal = mappedPred;
+          preFilledCount++;
+        }
+        
+        // Get observation; jam/tarikh yang tiada dibiarkan kosong (null).
+        // Eksport SHD tetap menulis 0 bagi jam kosong, tetapi graf & semakan tidak
+        // melihat 0 cm palsu (punca "spike" dan "100% lengkap" yang salah).
+        const rawObs = obsMap.get(key) ?? (allowObsMDH ? obsMapMDH.get(mdhKey) : undefined) ?? null;
+        let val: number | null = rawObs;
+        if (val === null || val === undefined || isNaN(val) || val === 0) {
+          if (autoFillPredictions && predVal !== null) {
+            val = predVal;
+          } else {
+            val = null;
+            zeroFilledCount++;
+          }
+        } else {
+          obsFilledCount++;
+        }
+        
+        mergedPoints.push({
+          y: targetYear,
+          m: m,
+          d: d,
+          h: h,
+          val: val,
+          predVal: predVal,
+          label: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} ${String(h).padStart(2, '0')}:00`
+        });
+      }
+    }
+  }
+
+  return {
+    points: mergedPoints,
+    obsFilledCount,
+    preFilledCount,
+    zeroFilledCount,
+    totalDaysInYear,
+    existingObsDatesCount: existingObsDates.size,
+    conflictPairs,
+    otherYearDays,
+    allowObsMDH,
+  };
+}
+
+/**
  * Validates raw SHD text against strict JUPEM / Hydrographic SHD specifications:
  * - 3-line or 1-line date header with valid Year (1800-3000), Month (1-12), Day (1-31)
  * - Exactly 24 hourly readings (00:00 to 23:00)
@@ -1138,8 +1287,10 @@ export function validateShdFormat(text: string, existingPoints?: TidePoint[]): S
 
     // 3. Stated Sum check
     const actualSum = b.readings.reduce<number>((acc, v) => acc + (v ?? 0), 0);
+    // "0,0" pada hari yang ada jam kosong ialah penanda hari tak lengkap, bukan jumlah salah.
+    const isIncompleteDayMarker = b.statedSum === 0 && missingInDay > 0;
     if (b.statedSum !== null) {
-      if (b.statedSum !== actualSum) {
+      if (b.statedSum !== actualSum && !isIncompleteDayMarker) {
         sumMismatchDaysCount++;
         const issue: ShdValidationIssue = {
           id: `sum_mismatch_${blockIdx}`,
@@ -1179,7 +1330,7 @@ export function validateShdFormat(text: string, existingPoints?: TidePoint[]): S
     const actualMean = Math.round((actualSum / 24) * 1000) / 1000;
     if (b.statedMean !== null) {
       const diff = Math.abs(b.statedMean - actualMean);
-      if (diff > 0.05) {
+      if (diff > 0.05 && !isIncompleteDayMarker) {
         meanMismatchDaysCount++;
         const issue: ShdValidationIssue = {
           id: `mean_mismatch_${blockIdx}`,

@@ -49,6 +49,7 @@ import {
   parseJupemVerticalFile, 
   JupemParsedDay, 
   completeFullYearWithZeroAndDates,
+  buildYearFromObsAndPre,
   assessDataHealth,
   validateShdFormat
 } from './utils/tideParser';
@@ -68,6 +69,10 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const [selectedStation, setSelectedStation] = useState<Station>(MALAYSIA_STATIONS[0]);
   const [selectedMonth, setSelectedMonth] = useState<number>(7); // July default
   const [selectedYear, setSelectedYear] = useState<number | 'ALL'>(2026); // 2026 default or 'ALL'
+  // Bulan terpilih mesti dipadankan bersama tahun: data merentas tahun (cth. Dis 2024 & Dis 2025)
+  // tidak boleh bercampur dalam paparan / semakan / eksport bulan yang sama.
+  const isInSelectedMonth = (p: { y: number; m: number }) =>
+    p.m === selectedMonth && (selectedYear === 'ALL' || p.y === selectedYear);
   const [availableYears, setAvailableYears] = useState<number[]>([
     1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030
   ]);
@@ -134,7 +139,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const [preFileList, setPreFileList] = useState<{ name: string; content: string }[]>([]);
   const [obsFileList, setObsFileList] = useState<{ name: string; content: string }[]>([]);
   const [mergeYear, setMergeYear] = useState<number>(2026);
-  const [mergeFillMode, setMergeFillMode] = useState<'zero_pad' | 'tidal_interpolate' | 'linear_interpolate'>('tidal_interpolate');
+  const [mergeFillMode, setMergeFillMode] = useState<'zero_pad' | 'tidal_interpolate' | 'linear_interpolate'>('zero_pad');
   const [autoFillPredictions] = useState<boolean>(false);
   const [mergedResults, setMergedResults] = useState<{
     points: TidePoint[];
@@ -173,11 +178,11 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       if (rawTextScope === 'year') {
         setRawText(formatToJupem(points, exportDateFormat));
       } else {
-        const monthPoints = points.filter(p => p.m === selectedMonth);
+        const monthPoints = points.filter(p => isInSelectedMonth(p));
         setRawText(formatToJupem(monthPoints, exportDateFormat));
       }
     }
-  }, [selectedMonth, rawTextScope, exportDateFormat, points]);
+  }, [selectedMonth, selectedYear, rawTextScope, exportDateFormat, points]);
 
   const loadStationYear = (stationId: string, yearChoice: number | 'ALL', withErrors: boolean) => {
     let targetYears: number[] = [];
@@ -200,7 +205,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     if (rawTextScope === 'year') {
       setRawText(formatToJupem(allPoints, exportDateFormat));
     } else {
-      const monthPoints = allPoints.filter(p => p.m === selectedMonth);
+      const monthPoints = allPoints.filter(p => isInSelectedMonth(p));
       setRawText(formatToJupem(monthPoints, exportDateFormat));
     }
 
@@ -247,7 +252,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     if (rawTextScope === 'year') {
       setRawText(formatToJupem(allPoints, exportDateFormat));
     } else {
-      const monthPoints = allPoints.filter(p => p.m === selectedMonth);
+      const monthPoints = allPoints.filter(p => isInSelectedMonth(p));
       setRawText(formatToJupem(monthPoints, exportDateFormat));
     }
 
@@ -277,7 +282,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         const newText = formatToJupem(cleanPoints, exportDateFormat);
         setRawText(newText);
       } else {
-        const monthPoints = cleanPoints.filter(p => p.m === selectedMonth);
+        const monthPoints = cleanPoints.filter(p => isInSelectedMonth(p));
         const newText = formatToJupem(monthPoints, exportDateFormat);
         setRawText(newText);
       }
@@ -452,7 +457,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       if (rawTextScope === 'year') {
         setRawText(formatToJupem(prevPoints));
       } else {
-        const monthPoints = prevPoints.filter((p: any) => p.m === selectedMonth);
+        const monthPoints = prevPoints.filter((p: any) => isInSelectedMonth(p));
         setRawText(formatToJupem(monthPoints));
       }
     }
@@ -467,7 +472,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       if (rawTextScope === 'year') {
         setRawText(formatToJupem(nextPoints));
       } else {
-        const monthPoints = nextPoints.filter((p: any) => p.m === selectedMonth);
+        const monthPoints = nextPoints.filter((p: any) => isInSelectedMonth(p));
         setRawText(formatToJupem(monthPoints));
       }
     }
@@ -543,45 +548,38 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         return Array.from(set).sort((a, b) => a - b);
       });
 
-      // Prepare target dataset for all detected years
-      let basePoints: TidePoint[] = [];
-
-      if (detectedYears.length > 1) {
-        // Multi-year file loaded! Retain and generate baseline for all detected years
-        setSelectedYear('ALL');
-        detectedYears.forEach(yr => {
-          for (let m = 1; m <= 12; m++) {
-            const mData = generateMonthData(selectedStation.id, yr, m, false);
-            basePoints.push(...mData.points.map(pt => ({ ...pt, val: null, predVal: predMap.get(`${pt.y}-${pt.m}-${pt.d}-${pt.h}`) ?? null })));
-          }
-        });
-      } else {
-        const targetYear = detectedYears[0] || (typeof selectedYear === 'number' ? selectedYear : 2026);
-        setSelectedYear(targetYear);
-        const existingMap = new Map<string, TidePoint>();
-        if (mode === 'merge_missing') {
-          points.forEach(ep => existingMap.set(`${ep.y}-${ep.m}-${ep.d}-${ep.h}`, ep));
-        }
-
-        const allYearPoints: TidePoint[] = [];
+      // Sediakan set data sasaran.
+      // PENTING: data pengguna yang sudah dimuatkan (bulan/tahun lain) DIKEKALKAN. Dahulu fail yang
+      // merentas tahun (cth. 16/12/2024 - 09/01/2025) membina semula data dari kosong dan memadam
+      // 1-15 Dis yang dimuatkan lebih awal, jadi graf Disember jatuh ke sifar pada 16 Dis.
+      const keepExisting = isUserDataRef.current;
+      isUserDataRef.current = true;
+      const basePoints: TidePoint[] = keepExisting ? points.map(p => ({ ...p })) : [];
+      const yearsInBase = new Set(basePoints.map(p => p.y));
+      detectedYears.forEach(yr => {
+        if (yearsInBase.has(yr)) return;
         for (let m = 1; m <= 12; m++) {
-          const mData = generateMonthData(selectedStation.id, targetYear, m, false);
-          allYearPoints.push(...mData.points.map(pt => ({
+          const mData = generateMonthData(selectedStation.id, yr, m, false);
+          basePoints.push(...mData.points.map(pt => ({
             ...pt,
-            val: mode === 'merge_missing' ? (existingMap.get(`${targetYear}-${m}-${pt.d}-${pt.h}`)?.val ?? null) : null,
+            val: null,
             // Kekalkan ramalan SEBENAR yang telah dimuatkan (jangan guna ramalan sintetik generateMonthData)
-            predVal: predMap.get(`${targetYear}-${m}-${pt.d}-${pt.h}`) ?? null
+            predVal: predMap.get(`${pt.y}-${pt.m}-${pt.d}-${pt.h}`) ?? null
           })));
         }
-        basePoints = allYearPoints;
-      }
+      });
+      basePoints.sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d || a.h - b.h);
 
-      // Build maps for fast lookups using standard "y-m-d-h" and fallback "m-d-h" keys
+      // Lookup: bacaan sah sentiasa menang ke atas jam kosong (#N/A / 0) dalam fail yang sama
       const lookupYMDH = new Map<string, TidePoint>();
       const lookupMDH = new Map<string, TidePoint>();
       parsedPoints.forEach(up => {
-        lookupYMDH.set(`${up.y}-${up.m}-${up.d}-${up.h}`, up);
-        lookupMDH.set(`${up.m}-${up.d}-${up.h}`, up);
+        const k = `${up.y}-${up.m}-${up.d}-${up.h}`;
+        const prev = lookupYMDH.get(k);
+        if (!prev || (prev.val === null && up.val !== null)) lookupYMDH.set(k, up);
+        const k2 = `${up.m}-${up.d}-${up.h}`;
+        const prev2 = lookupMDH.get(k2);
+        if (!prev2 || (prev2.val === null && up.val !== null)) lookupMDH.set(k2, up);
       });
 
       let filledCount = 0;
@@ -593,32 +591,36 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         const match = hasSpecificYears
           ? lookupYMDH.get(`${p.y}-${p.m}-${p.d}-${p.h}`)
           : lookupMDH.get(`${p.m}-${p.d}-${p.h}`);
-        
-        if (match) {
-          if (mode === 'merge_missing') {
-            // Only fill if existing value is null
-            if (p.val === null) {
-              if (match.val !== null) {
-                filledCount++;
-                return { ...p, val: match.val, anomaly: undefined };
-              }
-            }
-            // Otherwise keep existing (do not overwrite)
-            return p;
-          } else {
-            // Overwrite mode
-            overwrittenCount++;
+
+        // Jam kosong dalam fail tidak memadam bacaan sedia ada
+        if (!match || match.val === null) return p;
+
+        if (mode === 'merge_missing') {
+          if (p.val === null) {
+            filledCount++;
             return { ...p, val: match.val, anomaly: undefined };
           }
+          return p;
         }
-        return p;
+        overwrittenCount++;
+        return { ...p, val: match.val, anomaly: undefined };
       });
 
-      // Switch month tab to the first month in the uploaded data if available
-      const detectedMonths = Array.from(new Set(parsedPoints.map(p => p.m))).sort((a, b) => a - b);
-      if (detectedMonths.length > 0) {
-        setSelectedMonth(detectedMonths[0]);
-      }
+      // Buka bulan (dan tahunnya) yang paling banyak bacaan dalam fail, bukan bulan pertama sahaja:
+      // fail 28/11/2024 - 15/12/2024 dibuka sebagai Dis 2024, bukan Nov.
+      const ymCount = new Map<string, number>();
+      parsedPoints.forEach(p => {
+        if (p.val === null) return;
+        const k = `${p.y}-${p.m}`;
+        ymCount.set(k, (ymCount.get(k) || 0) + 1);
+      });
+      const bestYm = Array.from(ymCount.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const [focusYear, focusMonth] = bestYm
+        ? bestYm.split('-').map(Number)
+        : [detectedYears[0] || (typeof selectedYear === 'number' ? selectedYear : 2026), parsedPoints[0]?.m || selectedMonth];
+      setSelectedYear(focusYear);
+      setQuickYearInput(String(focusYear));
+      setSelectedMonth(focusMonth);
 
       const yearSpanText = detectedYears.length > 1
         ? `Semua Tahun (${detectedYears.length} Tahun: ${detectedYears[0]} - ${detectedYears[detectedYears.length - 1]})`
@@ -630,7 +632,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
           `Import SHD Isi Kosong (${yearSpanText})`,
           `Memasukkan ${filledCount} nilai cerapan yang kosong daripada fail SHD/JUPEM bagi ${yearSpanText}`
         );
-        const health = assessDataHealth(merged, detectedMonths[0], detectedYears[0]);
+        const health = assessDataHealth(merged, focusMonth, focusYear);
         const shdValidation = validateShdFormat(text, merged);
 
         if (!shdValidation.isShdCompliant) {
@@ -661,7 +663,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
           `Import SHD Ganti (${yearSpanText})`,
           `Menggantikan data dengan data fail luaran SHD/JUPEM ${yearSpanText} (${overwrittenCount} rekod)`
         );
-        const health = assessDataHealth(merged, detectedMonths[0], detectedYears[0]);
+        const health = assessDataHealth(merged, focusMonth, focusYear);
         const shdValidation = validateShdFormat(text, merged);
 
         if (!shdValidation.isShdCompliant) {
@@ -747,8 +749,8 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     if (points.length === 0) return;
 
     // Find indices
-    const startIdx = points.findIndex(p => p.m === selectedMonth && p.d === intStartDay && p.h === intStartHour);
-    const endIdx = points.findIndex(p => p.m === selectedMonth && p.d === intEndDay && p.h === intEndHour);
+    const startIdx = points.findIndex(p => isInSelectedMonth(p) && p.d === intStartDay && p.h === intStartHour);
+    const endIdx = points.findIndex(p => isInSelectedMonth(p) && p.d === intEndDay && p.h === intEndHour);
 
     if (startIdx === -1 || endIdx === -1 || startIdx >= endIdx) {
       notify(lang === 'ms' 
@@ -998,12 +1000,12 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
 
   // --- Statistics Calculations ---
   const currentMonthPoints = React.useMemo(() => {
-    return pointsWithOffset.filter(p => p.m === selectedMonth);
-  }, [pointsWithOffset, selectedMonth]);
+    return pointsWithOffset.filter(p => isInSelectedMonth(p));
+  }, [pointsWithOffset, selectedMonth, selectedYear]);
 
   const anomaliesList = React.useMemo(() => {
-    return detectAnomalies(pointsWithOffset).filter(a => a.point.m === selectedMonth);
-  }, [pointsWithOffset, selectedMonth]);
+    return detectAnomalies(pointsWithOffset).filter(a => isInSelectedMonth(a.point));
+  }, [pointsWithOffset, selectedMonth, selectedYear]);
 
   const currentHealth = React.useMemo(() => {
     return assessDataHealth(pointsWithOffset, selectedMonth, selectedYear);
@@ -1013,28 +1015,29 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   let rangeErrorText = "";
   const chartPoints = React.useMemo(() => {
     let cp: TidePoint[] = [];
+    const inYear = (p: TidePoint) => selectedYear === 'ALL' || p.y === selectedYear;
     if (graphViewMode === 'year') {
-      cp = pointsWithOffset;
+      cp = pointsWithOffset.filter(inYear);
     } else if (graphViewMode === 'month') {
-      cp = pointsWithOffset.filter(p => p.m === selectedMonth);
+      cp = pointsWithOffset.filter(p => isInSelectedMonth(p));
     } else if (graphViewMode === 'day') {
-      cp = pointsWithOffset.filter(p => p.m === selectedMonth && p.d === selectedDay);
+      cp = pointsWithOffset.filter(p => isInSelectedMonth(p) && p.d === selectedDay);
     } else if (graphViewMode === 'range') {
       const startVal = customStartMonth * 100 + customStartDay;
       const endVal = customEndMonth * 100 + customEndDay;
       if (endVal >= startVal) {
         cp = pointsWithOffset.filter(p => {
           const pVal = p.m * 100 + p.d;
-          return pVal >= startVal && pVal <= endVal;
+          return inYear(p) && pVal >= startVal && pVal <= endVal;
         });
       }
     }
 
     if (cp.length === 0 && pointsWithOffset.length > 0) {
-      cp = pointsWithOffset.filter(p => p.m === selectedMonth);
+      cp = pointsWithOffset.filter(p => isInSelectedMonth(p));
     }
     return cp;
-  }, [pointsWithOffset, graphViewMode, selectedMonth, selectedDay, customStartMonth, customStartDay, customEndMonth, customEndDay]);
+  }, [pointsWithOffset, graphViewMode, selectedMonth, selectedYear, selectedDay, customStartMonth, customStartDay, customEndMonth, customEndDay]);
 
   let maxTideVal = 0;
   let maxTideDay = "-";
@@ -1087,7 +1090,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
 
   // --- Export Download Utilities ---
   const downloadCurrentMonthObs = () => {
-    const monthPoints = points.filter(p => p.m === selectedMonth);
+    const monthPoints = points.filter(p => isInSelectedMonth(p));
     const txt = formatToJupem(monthPoints, exportDateFormat);
     const element = document.createElement("a");
     const file = new Blob([txt], { type: 'text/plain' });
@@ -1110,7 +1113,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   };
 
   const downloadCurrentMonthPre = () => {
-    const monthPoints = pointsWithOffset.filter(p => p.m === selectedMonth).map(p => ({
+    const monthPoints = pointsWithOffset.filter(p => isInSelectedMonth(p)).map(p => ({
       ...p,
       val: p.predVal
     }));
@@ -1229,11 +1232,11 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       });
       
       // 2. Parse all OBS files (or fallback to current workspace/rawText if no files uploaded)
-      const obsDays: JupemParsedDay[] = [];
+      const obsDays: (JupemParsedDay & { srcName?: string })[] = [];
       if (obsFileList.length > 0) {
         obsFileList.forEach(file => {
           const parsed = parseJupemVerticalFile(file.content);
-          obsDays.push(...parsed);
+          obsDays.push(...parsed.map(d => ({ ...d, srcName: file.name })));
         });
       } else if (preFileList.length === 0) {
         // Use current rawText or workspace points to complete 1 full year of dates & 0 data
@@ -1270,84 +1273,10 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         );
       }
 
-      // Build maps (support both exact Y-M-D-H and fallback M-D-H for incomplete dates)
-      const preMap = new Map<string, number>();
-      const preMapMDH = new Map<string, number>();
-      preDays.forEach(d => {
-        d.readings.forEach((val, h) => {
-          if (val !== null) {
-            preMap.set(`${d.year}-${d.month}-${d.day}-${h}`, val);
-            preMapMDH.set(`${d.month}-${d.day}-${h}`, val);
-          }
-        });
-      });
-      
-      const obsMap = new Map<string, number>();
-      const obsMapMDH = new Map<string, number>();
-      const existingObsDates = new Set<string>();
-      obsDays.forEach(d => {
-        if (d.readings.some(r => r !== null && r !== 0)) {
-          existingObsDates.add(`${d.month}-${d.day}`);
-        }
-        d.readings.forEach((val, h) => {
-          if (val !== null) {
-            obsMap.set(`${d.year}-${d.month}-${d.day}-${h}`, val);
-            obsMapMDH.set(`${d.month}-${d.day}-${h}`, val);
-          }
-        });
-      });
-      
-      // Generate merged points for target year (12 months, 1 Jan - 31 Dec)
-      const mergedPoints: TidePoint[] = [];
-      let obsFilledCount = 0;
-      let preFilledCount = 0;
-      let zeroFilledCount = 0;
-      let totalDaysInYear = 0;
-      
-      for (let m = 1; m <= 12; m++) {
-        const numDays = new Date(targetYear, m, 0).getDate();
-        totalDaysInYear += numDays;
-        for (let d = 1; d <= numDays; d++) {
-          for (let h = 0; h < 24; h++) {
-            const key = `${targetYear}-${m}-${d}-${h}`;
-            const mdhKey = `${m}-${d}-${h}`;
-            
-            // Get prediction (null if no prediction file was uploaded)
-            let predVal: number | null = null;
-            const mappedPred = preMap.get(key) ?? preMapMDH.get(mdhKey);
-            if (mappedPred !== undefined) {
-              predVal = mappedPred;
-              preFilledCount++;
-            }
-            
-            // Get observation; if missing/incomplete date or hour, interpolate with 0
-            const rawObs = obsMap.get(key) ?? obsMapMDH.get(mdhKey) ?? null;
-            let val: number | null = rawObs;
-            if (val === null || val === undefined || isNaN(val)) {
-              if (autoFillPredictions && predVal !== null) {
-                val = predVal;
-              } else {
-                val = 0; // Interpolate 0 for missing data & missing dates
-                zeroFilledCount++;
-              }
-            } else if (val === 0) {
-              zeroFilledCount++;
-            } else {
-              obsFilledCount++;
-            }
-            
-            mergedPoints.push({
-              y: targetYear,
-              m: m,
-              d: d,
-              h: h,
-              val: val,
-              predVal: predVal,
-              label: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} ${String(h).padStart(2, '0')}:00`
-            });
-          }
-        }
-      }
+      const built = buildYearFromObsAndPre(preDays, obsDays, targetYear, autoFillPredictions);
+      const mergedPoints: TidePoint[] = built.points;
+      const { obsFilledCount, preFilledCount, totalDaysInYear, conflictPairs, otherYearDays, allowObsMDH } = built;
+      let zeroFilledCount = built.zeroFilledCount;
 
       // Interpolation across missing gaps: keep original data untouched
       if (mergeFillMode === 'tidal_interpolate') {
@@ -1365,9 +1294,25 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         preCount: preFilledCount,
         obsCount: obsFilledCount,
         zeroFilledCount,
-        addedDatesCount: Math.max(0, totalDaysInYear - existingObsDates.size),
+        addedDatesCount: Math.max(0, totalDaysInYear - built.existingObsDatesCount),
       });
-      
+
+      // Satu notis sahaja (toast hanya memaparkan satu mesej pada satu masa)
+      const notes: string[] = [];
+      if (conflictPairs.size > 0) {
+        const list = Array.from(conflictPairs.entries()).map(([pair, n]) => `${pair} (${n} jam)`).join('; ');
+        notes.push(lang === 'ms'
+          ? `⚠️ Fail cerapan bertindih dengan nilai berbeza: ${list}. Bacaan fail pertama dikekalkan; sila semak fail yang salah tarikh.`
+          : `⚠️ Overlapping observation files disagree: ${list}. The first file's readings were kept; please check the file with wrong dates.`);
+      }
+      if (otherYearDays.size > 0 && !allowObsMDH) {
+        const list = Array.from(otherYearDays.entries()).sort((x, y) => x[0] - y[0]).map(([yr, n]) => `${n} hari tahun ${yr}`).join(', ');
+        notes.push(lang === 'ms'
+          ? `ℹ️ Fail juga mengandungi ${list}, yang tidak dimasukkan ke tahun ${targetYear}. Tukar tahun sasaran untuk memprosesnya (cth. Dis 2024 → pilih 2024).`
+          : `ℹ️ Files also contain ${list}, not merged into ${targetYear}. Change the target year to process them.`);
+      }
+      if (notes.length > 0) notify(notes.join(' '), conflictPairs.size > 0 ? 'error' : 'info');
+
     } catch (err: any) {
       setMergeError(lang === 'ms'
         ? `⚠️ Ralat semasa memproses data: ${err.message || err}`
@@ -2482,25 +2427,45 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
                       ✓ Data Asal 100% Kekal
                     </span>
                   </div>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setMergeFillMode('tidal_interpolate')}
-                      className="w-full p-3 rounded-xl border text-left transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-xs flex items-center justify-between"
-                    >
-                      <div className="flex-1">
-                        <div className="text-xs font-bold font-mono flex items-center gap-2">
-                          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                          <span>Interpolasikan Tarikh &amp; Jam SHD yang Tiada (Pasang Surut Astronomi)</span>
-                        </div>
-                        <p className="text-[10.5px] mt-1 leading-snug text-indigo-100 font-sans">
-                          <strong>Data asal tidak diubah 100%</strong>. Hanya tarikh &amp; jam SHD yang tiada atau tak cukup diinterpolasikan secara automatik mengikut model pasang surut astronomi stesen.
-                        </p>
-                      </div>
-                      <span className="text-[9.5px] bg-white/20 text-white px-2.5 py-1 rounded-md font-mono font-bold uppercase tracking-wider shrink-0 ml-3">
-                        Aktif
-                      </span>
-                    </button>
+                  <div className="grid gap-2">
+                    {([
+                      {
+                        mode: 'zero_pad' as const,
+                        title: 'Biarkan Jam / Tarikh Tiada Sebagai Kosong (Disyorkan)',
+                        desc: 'Data asal tidak diubah. Jam yang tiada dipaparkan kosong pada graf (tiada spike palsu) dan ditulis 0 semasa eksport SHD mengikut piawai JUPEM.',
+                      },
+                      {
+                        mode: 'tidal_interpolate' as const,
+                        title: 'Interpolasikan Jam / Tarikh Tiada (Model Pasang Surut Anggaran)',
+                        desc: 'Data asal tidak diubah. Jam yang tiada diisi model pasang surut anggaran stesen (bukan pemalar harmonik sebenar), jadi mungkin ada lompatan di hujung jurang.',
+                      },
+                    ]).map(opt => {
+                      const on = mergeFillMode === opt.mode;
+                      return (
+                        <button
+                          key={opt.mode}
+                          type="button"
+                          onClick={() => setMergeFillMode(opt.mode)}
+                          aria-pressed={on}
+                          className={`w-full p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
+                            on ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                          }`}
+                        >
+                          <div className="flex-1">
+                            <div className="text-xs font-bold font-mono flex items-center gap-2">
+                              <Sparkles className={`w-4 h-4 shrink-0 ${on ? 'text-amber-300' : 'text-slate-400'}`} />
+                              <span>{opt.title}</span>
+                            </div>
+                            <p className={`text-[10.5px] mt-1 leading-snug font-sans ${on ? 'text-indigo-100' : 'text-slate-500'}`}>{opt.desc}</p>
+                          </div>
+                          {on && (
+                            <span className="text-[9.5px] bg-white/20 text-white px-2.5 py-1 rounded-md font-mono font-bold uppercase tracking-wider shrink-0 ml-3">
+                              Aktif
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
