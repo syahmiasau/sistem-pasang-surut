@@ -2,6 +2,26 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.7.2] — 2026-12-22
+
+### Dibaiki (Perbandingan Cerapan & Ramalan)
+- Bulan 12 kini dibaca penuh walaupun datanya terpecah dalam fail yang merentas bulan/tahun
+  (cth. `281124-151224` + `161224-090125`). Import fail tidak lagi memadam data yang sudah dimuatkan,
+  jadi 1–15 Dis tidak hilang dan graf tidak jatuh ke sifar pada 16 Dis.
+- Paparan, semakan dan eksport bulan kini ikut **bulan + tahun**; Dis 2024 dan Dis 2025 tidak bercampur.
+  Selepas import, aplikasi membuka bulan dan tahun yang paling banyak bacaan dalam fail itu.
+- Jam kosong (`#N/A`, `0`, hari `0,0`) dibaca sebagai tiada bacaan, bukan aras 0 cm. Gabungan data tahunan
+  tidak lagi mengisi jam kosong dengan 0, jadi tiada "spike" palsu dan peratus kelengkapan dikira betul.
+  Eksport SHD tetap menulis 0 bagi jam kosong (piawai JUPEM).
+- Gabungan data tahunan tidak lagi meminjam bacaan tarikh sama daripada tahun lain untuk mengisi jam kosong;
+  hari tahun lain dilaporkan dalam notis.
+- Fail cerapan bertindih dengan nilai berbeza kini dilaporkan (bacaan fail pertama dikekalkan) dan `#N/A`
+  dalam satu fail tidak menimpa bacaan sah daripada fail lain.
+- Semakan spike: perubahan > 50 cm/jam hanya ditanda jika bacaan juga terkeluar dari lengkung jam sebelum &
+  selepas (> 25 cm). Air pasang besar yang licin (cth. Sandakan ~53 cm/jam) bukan lagi ralat.
+- Mod isian lalai gabungan tahunan kini "Biarkan kosong" (eksport tetap tulis 0); skrin kini ada dua pilihan sebenar. Interpolasi pasang surut menggunakan model
+  anggaran, bukan pemalar harmonik stesen, jadi ia tidak lagi dipilih secara lalai.
+
 ## [1.7.1] — 2026-12-14
 
 ### Dibaiki (Ramalan STAP)
