@@ -162,12 +162,85 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const isUserDataRef = useRef<boolean>(false);
   const prevStationIdRef = useRef<string>(selectedStation.id);
 
+  // Salinan ringan titik data untuk sejarah Undo/Redo (jauh lebih pantas & jimat daripada JSON.parse(JSON.stringify(...)))
+  const snapshotPoints = (pts: TidePoint[]): TidePoint[] => pts.map(p => ({ ...p }));
+  // Had sejarah: setiap langkah menyimpan semua titik (8,760 sejam bagi setahun); tanpa had, banyak
+  // tahun + banyak suntingan memenuhkan memori pelayar dan aplikasi jadi perlahan / tergantung.
+  const MAX_HISTORY = 30;
+  // Graf dilukis ikut urutan titik: pastikan sentiasa kronologi (tahun → bulan → hari → jam)
+  const sortChrono = (pts: TidePoint[]): TidePoint[] => {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (a.y > b.y || (a.y === b.y && (a.m > b.m || (a.m === b.m && (a.d > b.d || (a.d === b.d && a.h > b.h)))))) {
+        return [...pts].sort((x, y) => x.y - y.y || x.m - y.m || x.d - y.d || x.h - y.h);
+      }
+    }
+    return pts;
+  };
+
+  // Ruang kerja setiap stesen disimpan semasa bertukar stesen (data, sejarah, tahun, fail gabungan),
+  // supaya data stesen A tidak hilang dan fail stesen A tidak tergabung ke dalam stesen B.
+  type StationWorkspace = {
+    points: TidePoint[];
+    history: EditHistoryItem[];
+    historyIndex: number;
+    availableYears: number[];
+    selectedYear: number | 'ALL';
+    selectedMonth: number;
+    preFileList: { name: string; content: string }[];
+    obsFileList: { name: string; content: string }[];
+    mergedResults: typeof mergedResults;
+  };
+  const stationWorkspacesRef = useRef<Map<string, StationWorkspace>>(new Map());
+
   // --- Initial Data Load & Station Switch ---
   useEffect(() => {
     if (prevStationIdRef.current !== selectedStation.id) {
+      const prevId = prevStationIdRef.current;
+      // Simpan ruang kerja stesen sebelumnya jika ia mengandungi data pengguna
+      if (isUserDataRef.current) {
+        stationWorkspacesRef.current.set(prevId, {
+          points, history, historyIndex, availableYears, selectedYear, selectedMonth,
+          preFileList, obsFileList, mergedResults,
+        });
+      }
       prevStationIdRef.current = selectedStation.id;
-      isUserDataRef.current = false;
-      loadStationYear(selectedStation.id, selectedYear, injectErrors);
+      setMergeError(null);
+      const saved = stationWorkspacesRef.current.get(selectedStation.id);
+      if (saved) {
+        isUserDataRef.current = true;
+        setPoints(saved.points);
+        setHistory(saved.history);
+        setHistoryIndex(saved.historyIndex);
+        setAvailableYears(saved.availableYears);
+        setSelectedYear(saved.selectedYear);
+        setQuickYearInput(String(saved.selectedYear === 'ALL' ? '' : saved.selectedYear));
+        setSelectedMonth(saved.selectedMonth);
+        setPreFileList(saved.preFileList);
+        setObsFileList(saved.obsFileList);
+        setMergedResults(saved.mergedResults);
+        notify(
+          lang === 'ms'
+            ? `🔁 Data stesen ${selectedStation.name} yang anda proses tadi dipulihkan.`
+            : `🔁 Restored the data you were working on for ${selectedStation.name}.`,
+          'info'
+        );
+      } else {
+        isUserDataRef.current = false;
+        // Fail gabungan stesen lain tidak dibawa ke stesen baharu
+        setPreFileList([]);
+        setObsFileList([]);
+        setMergedResults(null);
+        loadStationYear(selectedStation.id, selectedYear, injectErrors);
+        if (stationWorkspacesRef.current.has(prevId)) {
+          notify(
+            lang === 'ms'
+              ? `💾 Data stesen sebelumnya disimpan. Pilih semula stesen itu untuk menyambung.`
+              : `💾 The previous station's data was kept. Select it again to continue.`,
+            'info'
+          );
+        }
+      }
     } else if (points.length === 0) {
       loadStationYear(selectedStation.id, selectedYear, injectErrors);
     }
@@ -215,7 +288,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       timestamp: new Date().toLocaleTimeString(),
       actionName: "Muat Data Stesen",
       details: `Memuat data stesen ${selectedStation.name} bagi ${yearLabel}`,
-      dataState: JSON.parse(JSON.stringify(allPoints))
+      dataState: snapshotPoints(allPoints)
     };
 
     setHistory([initialItem]);
@@ -264,7 +337,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       timestamp: new Date().toLocaleTimeString(),
       actionName: "Muat Julat Banyak Tahun",
       details: `Memuat data stesen ${selectedStation.name} bagi julat ${s} - ${e} (${years.length} tahun)${note}`,
-      dataState: JSON.parse(JSON.stringify(allPoints))
+      dataState: snapshotPoints(allPoints)
     };
     setHistory([initialItem]);
     setHistoryIndex(0);
@@ -273,7 +346,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   // --- Synchronization & State Update Helpers ---
   const updateDataState = (updatedPoints: TidePoint[], actionName: string, details: string, bypassHistory: boolean = false, bypassRawTextUpdate: boolean = false) => {
     // Detect anomalies on new state
-    const cleanPoints = updatedPoints.map(p => ({ ...p, anomaly: undefined }));
+    const cleanPoints = sortChrono(updatedPoints.map(p => ({ ...p, anomaly: undefined })));
 
     setPoints(cleanPoints);
     
@@ -294,13 +367,38 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
         timestamp: new Date().toLocaleTimeString(),
         actionName,
         details,
-        dataState: JSON.parse(JSON.stringify(cleanPoints))
+        dataState: snapshotPoints(cleanPoints)
       };
 
-      const updatedHistory = history.slice(0, historyIndex + 1);
-      setHistory([...updatedHistory, newHistoryItem]);
-      setHistoryIndex(updatedHistory.length);
+      const nextHistory = [...history.slice(0, historyIndex + 1), newHistoryItem];
+      // Buang langkah paling lama jika melebihi had (langkah pertama = keadaan asal dikekalkan selagi boleh)
+      const trimmed = nextHistory.length > MAX_HISTORY ? nextHistory.slice(nextHistory.length - MAX_HISTORY) : nextHistory;
+      setHistory(trimmed);
+      setHistoryIndex(trimmed.length - 1);
     }
+  };
+
+  // Pastikan tahun ada dalam ruang kerja tanpa memadam data pengguna.
+  // Data contoh dijana HANYA jika ruang kerja belum ada data pengguna.
+  const ensureYearLoaded = (yr: number) => {
+    if (points.some(p => p.y === yr)) return;
+    if (!isUserDataRef.current) {
+      loadStationYear(selectedStation.id, yr, injectErrors);
+      return;
+    }
+    const added: TidePoint[] = [];
+    for (let m = 1; m <= 12; m++) {
+      added.push(...generateMonthData(selectedStation.id, yr, m, false).points.map(pt => ({
+        ...pt, val: null, predVal: null, anomaly: undefined,
+      })));
+    }
+    updateDataState([...points, ...added], `Tambah Tahun ${yr}`, `Tahun ${yr} ditambah kosong; data tahun lain dikekalkan`, false, true);
+    notify(
+      lang === 'ms'
+        ? `ℹ️ Tahun ${yr} belum ada data bagi stesen ini. Ia ditambah kosong; data tahun lain tidak diubah.`
+        : `ℹ️ Year ${yr} has no data for this station yet. It was added empty; other years are unchanged.`,
+      'info'
+    );
   };
 
   // Handle Custom Year selection
@@ -314,11 +412,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       setSelectedYear(yrToUse);
       setQuickYearInput(yrToUse.toString());
       
-      // If dataset currently empty or does not have this year, generate station year
-      const hasYearInPoints = points.some(p => p.y === yrToUse);
-      if (!hasYearInPoints) {
-        loadStationYear(selectedStation.id, yrToUse, injectErrors);
-      }
+      ensureYearLoaded(yrToUse);
 
       setShowCustomYearModal(false);
       setCustomYearInput("");
@@ -369,10 +463,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       }
       setSelectedYear(parsed);
       
-      const hasYearInPoints = points.some(p => p.y === parsed);
-      if (!hasYearInPoints) {
-        loadStationYear(selectedStation.id, parsed, injectErrors);
-      }
+      ensureYearLoaded(parsed);
     } else {
       notify(lang === 'ms' ? "⚠️ Sila masukkan tahun yang sah antara 1800 dan 3000 (contoh: 2000, 2026, 2300)." : "⚠️ Please enter a valid year between 1800 and 3000.", 'error');
     }
@@ -452,7 +543,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     if (historyIndex > 0) {
       const prevIdx = historyIndex - 1;
       setHistoryIndex(prevIdx);
-      const prevPoints = JSON.parse(JSON.stringify(history[prevIdx].dataState));
+      const prevPoints = snapshotPoints(history[prevIdx].dataState);
       setPoints(prevPoints);
       if (rawTextScope === 'year') {
         setRawText(formatToJupem(prevPoints));
@@ -467,7 +558,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     if (historyIndex < history.length - 1) {
       const nextIdx = historyIndex + 1;
       setHistoryIndex(nextIdx);
-      const nextPoints = JSON.parse(JSON.stringify(history[nextIdx].dataState));
+      const nextPoints = snapshotPoints(history[nextIdx].dataState);
       setPoints(nextPoints);
       if (rawTextScope === 'year') {
         setRawText(formatToJupem(nextPoints));
@@ -761,7 +852,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       return;
     }
 
-    const updatedPoints = JSON.parse(JSON.stringify(points)) as TidePoint[];
+    const updatedPoints = snapshotPoints(points);
     const startVal = updatedPoints[startIdx].val;
     const endVal = updatedPoints[endIdx].val;
     const steps = endIdx - startIdx;
@@ -804,7 +895,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       return;
     }
 
-    const updatedPoints = JSON.parse(JSON.stringify(points)) as TidePoint[];
+    const updatedPoints = snapshotPoints(points);
     spikeIndices.forEach(idx => {
       // Check boundaries
       const before = updatedPoints[idx - 1]?.val ?? null;
@@ -826,7 +917,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const cleanSpikesInCurrentView = () => {
     if (chartPoints.length === 0) return;
 
-    const updatedChartPoints = JSON.parse(JSON.stringify(chartPoints)) as TidePoint[];
+    const updatedChartPoints = snapshotPoints(chartPoints);
     let cleanedCount = 0;
     const threshold = 40; // 40 cm threshold for localized spike
 
@@ -1323,43 +1414,45 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
 
   const handleLoadMergedWorkspace = () => {
     if (!mergedResults) return;
-    
-    isUserDataRef.current = true;
+    const yr = mergedResults.year;
 
-    // Set points to merged points
-    setPoints(mergedResults.points);
-    
-    // Set active year to the merged results year
-    setSelectedYear(mergedResults.year);
-    setQuickYearInput(mergedResults.year.toString());
-    
-    // Find the first month containing user observation data or default to 1
-    const monthWithObs = mergedResults.points.find(p => p.val !== null && p.val !== p.predVal)?.m 
-      || mergedResults.points.find(p => p.val !== null)?.m 
+    // Ganti tahun ini SAHAJA; tahun lain stesen yang sama yang sudah diproses dikekalkan.
+    // Dahulu semua data digantikan, jadi memproses stesen tahun demi tahun memadam tahun sebelumnya.
+    const keepOthers: TidePoint[] = isUserDataRef.current ? points.filter((p: TidePoint) => p.y !== yr) : [];
+    const keptYears: number[] = Array.from(new Set<number>(keepOthers.map((p: TidePoint) => p.y)));
+    isUserDataRef.current = true;
+    const nextPoints = sortChrono([...keepOthers, ...mergedResults.points.map(p => ({ ...p }))]);
+
+    setAvailableYears(prev => Array.from(new Set([...prev, yr, ...keptYears])).sort((a, b) => a - b));
+    setSelectedYear(yr);
+    setQuickYearInput(yr.toString());
+
+    // Bulan pertama yang ada data cerapan (atau Januari)
+    const monthWithObs = mergedResults.points.find(p => p.val !== null && p.val !== p.predVal)?.m
+      || mergedResults.points.find(p => p.val !== null)?.m
       || 1;
     setSelectedMonth(monthWithObs);
-    
-    // update raw text
-    if (rawTextScope === 'year') {
-      setRawText(formatToJupem(mergedResults.points, exportDateFormat));
-    } else {
-      const monthPoints = mergedResults.points.filter(p => p.m === monthWithObs);
-      setRawText(formatToJupem(monthPoints, exportDateFormat));
+
+    updateDataState(
+      nextPoints,
+      "Gabungan Data Setahun JUPEM",
+      `Menggabungkan data setahun stesen ${selectedStation.name} bagi tahun ${yr} (PRE: ${mergedResults.preCount} titik, OBS: ${mergedResults.obsCount} titik)` +
+        (keptYears.length ? `; tahun lain dikekalkan: ${keptYears.sort((a, b) => a - b).join(', ')}` : ''),
+      false,
+      true
+    );
+
+    if (keptYears.length) {
+      notify(
+        lang === 'ms'
+          ? `✅ Tahun ${yr} dimuatkan. Data tahun ${keptYears.join(', ')} stesen ini dikekalkan (pilih tahun di atas untuk lihat).`
+          : `✅ Year ${yr} loaded. Data for ${keptYears.join(', ')} was kept (select the year above to view it).`,
+        'success'
+      );
     }
-    
-    // Add to history
-    const initialItem: EditHistoryItem = {
-      timestamp: new Date().toLocaleTimeString(),
-      actionName: "Gabungan Data Setahun JUPEM",
-      details: `Menggabungkan data setahun stesen ${selectedStation.name} bagi tahun ${mergedResults.year} (PRE: ${mergedResults.preCount} titik, OBS: ${mergedResults.obsCount} titik)`,
-      dataState: JSON.parse(JSON.stringify(mergedResults.points))
-    };
-    
-    setHistory([initialItem]);
-    setHistoryIndex(0);
-    
     setIsMergerOpen(false);
   };
+
 
   const downloadMergedObs = () => {
     if (!mergedResults) return;
@@ -1498,6 +1591,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
                     const parsed = parseInt(val);
                     setSelectedYear(parsed);
                     setQuickYearInput(parsed.toString());
+                    ensureYearLoaded(parsed);
                   }
                 }}
                 className="bg-transparent text-slate-800 text-xs focus:outline-none cursor-pointer font-bold font-mono"
@@ -2832,6 +2926,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
                             }
                             setSelectedYear(yr);
                             setQuickYearInput(yr.toString());
+                            ensureYearLoaded(yr);
                             setShowCustomYearModal(false);
                           }}
                           className={`px-2.5 py-1 text-xs font-mono rounded border transition cursor-pointer ${

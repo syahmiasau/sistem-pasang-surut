@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { TidePoint, Language, TRANSLATIONS } from '../types';
+import { decimateIndices } from '../utils/chartDecimate';
 import { Undo2, Redo2, TrendingUp } from 'lucide-react';
 
 export type GraphDisplayMode = 'all' | 'obs' | 'pred';
@@ -123,6 +124,13 @@ export default function TideChart({
       setPanOffset(maxScroll);
     }
   }, [zoomLevel, chartWidth]);
+
+  // Paparan setahun / banyak tahun: lukis min & max setiap ½ piksel sahaja (puncak & jurang kekal tepat).
+  // Dahulu setiap titik (8,760 sejam setahun) dibina semula pada setiap gerakan tetikus.
+  const drawIndices = useMemo(
+    () => decimateIndices(points, (chartWidth - paddingLeft - paddingRight) * zoomLevel),
+    [points, chartWidth, zoomLevel]
+  );
 
   // Calculate dynamic min/max bounds based on the actual dataset and current display mode
   let minDataVal = Infinity;
@@ -554,7 +562,9 @@ export default function TideChart({
   let segmentStartIndex = 0;
   let predSegmentStartIndex = 0;
 
-  points.forEach((p, i) => {
+  const buildIndices = drawIndices ?? points.map((_, i) => i);
+  buildIndices.forEach((i) => {
+    const p = points[i];
     const px = getX(i);
 
     // Build prediction path (only when prediction data exists)
