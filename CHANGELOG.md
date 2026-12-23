@@ -2,6 +2,12 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.9.0] — 2026-12-23
+
+### Diubah (Pasut)
+- **Pasut** kini pilihan utama ke-4 di halaman Home dan bar navigasi, dan dibuka terus tanpa popup.
+  Kadnya dikeluarkan daripada Pemprosesan Data. Pautan `#pasut` kekal.
+
 ## [1.8.0] — 2026-12-23
 
 ### Ditambah (Pasut)
