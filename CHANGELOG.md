@@ -2,6 +2,12 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.8.0] — 2026-12-23
+
+### Ditambah (Pasut)
+- Pilihan ketiga **Pasut** dalam Pemprosesan Data (`#pasut`): baca dan tapis data tolok, analisis harmonik
+  (MSL, LAT, HAT, ISLW, sehingga 64 juzuk), ramalan dan laporan. Senarai stesen ikut daftar stesen T CURVE.
+
 ## [1.7.2] — 2026-12-22
 
 ### Dibaiki (Perbandingan Cerapan & Ramalan)

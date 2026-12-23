@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pasut: pemprosesan data pasang surut</title>
+<style>
+:root{--ink:#14262e;--mut:#5a6d75;--line:#d5dfe2;--bg:#f3f6f6;--card:#fff;--sea:#0b6275;--sea2:#e2eff1;--red:#b93a24;--amb:#8a5a00}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:216px 1fr;min-height:100vh}
+nav{background:#10333d;color:#fff;padding:22px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}nav h1{font-size:23px;margin:0 10px;font-weight:650}nav p{margin:2px 10px 22px;color:#a9c5cc;font-size:13px}
+nav button{display:flex;gap:11px;align-items:center;width:100%;padding:10px;margin:2px 0;background:none;border:0;color:#d5e5e8;font:inherit;text-align:left;border-radius:7px;cursor:pointer}nav button:hover{background:#1b4551}nav button[aria-current=page]{background:#fff;color:var(--ink);font-weight:600}
+nav i{font-style:normal;width:22px;height:22px;border:1px solid currentColor;border-radius:50%;font-size:12px;display:grid;place-items:center;flex:none}nav small{margin:auto 10px 0;color:#a9c5cc;font-size:12px}
+main{padding:26px 30px 60px;max-width:1280px;width:100%;min-width:0}h2{font-size:24px;margin:0 0 4px;font-weight:650}h3{font-size:16px;margin:0 0 12px}.lead{color:var(--mut);margin:0 0 20px;max-width:75ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:18px;margin-bottom:16px;min-width:0}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-size:13px;color:var(--mut)}label.ck{display:flex;gap:7px;align-items:center;color:var(--ink);font-size:14px;padding-bottom:8px}input:not([type=checkbox]),select{display:block;font:inherit;font-size:15px;color:var(--ink);padding:7px 9px;border:1px solid #afbfc4;border-radius:6px;background:#fff;margin-top:3px;width:160px;max-width:100%}.w2 input,.w2 select{width:240px}
+.b{font:inherit;padding:8px 15px;border-radius:6px;border:1px solid var(--sea);background:#fff;color:var(--sea);cursor:pointer}.b.p{background:var(--sea);color:#fff;font-weight:600}.b:disabled{opacity:.45;cursor:default}.b:hover:not(:disabled){filter:brightness(.95)}
+:focus-visible{outline:3px solid #e29a2d;outline-offset:1px}#drop{border:2px dashed #9bb3ba;border-radius:9px;padding:26px;text-align:center;background:#fafcfc}#drop.on{background:var(--sea2)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin:0}dt{font-size:13px;color:var(--mut)}dd{margin:0;font-size:18px;font-weight:600}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}th{font-weight:600;font-size:13px;color:var(--mut);text-align:right}td,th{padding:4px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}.sc{overflow:auto;max-height:430px}.sc th{position:sticky;top:0;background:#fff}
+.note{padding:10px 14px;border-radius:7px;background:var(--sea2);margin:0 0 14px}.note.w{background:#fdf1d8;color:#5c3d00}.note.e{background:#fbe5e0;color:#7c2312}.note:empty{display:none}
+canvas{width:100%;height:300px;display:block;touch-action:none;cursor:grab}.key{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-bottom:6px;flex-wrap:wrap}.key b{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}.key span:last-child{margin-left:auto}
+#busy{position:fixed;inset:auto 24px 24px auto;background:#10333d;color:#fff;padding:12px 18px;border-radius:8px;display:none;z-index:9}.hide{display:none!important}.mut{color:var(--mut);font-size:13px}
+#rep{background:#fff;border:1px solid var(--line);padding:0}.pg{padding:14mm 13mm;border-bottom:1px dashed #a9b9be;font-size:12.5px;line-height:1.4}.pg h3{font-size:16px;text-align:center;margin:0 0 3px;text-transform:uppercase}.pg .sub{text-align:center;margin:0 0 12px}.pg td,.pg th{padding:2px 6px;font-size:11.5px}.pg th{color:#000}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #777;border-left:1px solid #777}.cal div{border-right:1px solid #777;border-bottom:1px solid #777;padding:3px 6px;font-size:11px;min-height:70px;font-variant-numeric:tabular-nums;break-inside:avoid}.cal b{display:flex;justify-content:space-between}.cal p{margin:0;display:flex;justify-content:space-between}
+@media(max-width:850px){body{display:block}nav{position:static;height:auto}nav small{margin-top:12px}main{padding:18px 14px}.two{grid-template-columns:1fr}}
+@media print{@page{size:A4;margin:10mm}body{display:block;background:#fff}nav,.np,#busy{display:none!important}main{padding:0;max-width:none}#rep{border:0}.pg{padding:0;border:0;break-after:page}.pg:last-child{break-after:auto}.two{grid-template-columns:1fr 1fr!important}}
+</style></head><body>
+<nav><h1>Pasut</h1><p>Pemprosesan data pasang surut</p><div id="tabs"></div><small>Semua kiraan dibuat dalam komputer ini. Data tidak dihantar ke internet.</small></nav>
+<main>
+<div id="msg" class="note np" role="status"></div>
+<section id="s0"><h2>Data dan stesen</h2><p class="lead">Buka fail cerapan tolok. Format dikesan secara automatik dan boleh disimpan semula sebagai tahun, bulan, hari, jam, minit, aras air.</p>
+<div class="card"><h3>Stesen</h3><div class="row w2"><label>Senarai stesen<select id="pre"></select></label><label>Nama<input id="nama"></label><label>Lokasi / negeri<input id="lok"></label></div><div class="row" style="margin-top:12px"><label>Latitud (darjah, U +)<input id="lat" type="number" step="any"></label><label>Longitud (darjah, T +)<input id="lon" type="number" step="any"></label><label>Zon masa data (UTC+)<input id="tz" type="number" step="0.5" value="8"></label></div></div>
+<div class="card"><h3>Fail cerapan</h3><div id="drop"><p style="margin:0 0 10px">Lepaskan fail di sini (.txt, .csv, .dat, .001)</p><button class="b p" id="pick">Buka fail</button><input id="file" type="file" class="hide"></div>
+<div class="row" style="margin-top:14px"><label>Susunan fail<select id="kind"><option value="">Kesan automatik</option><option value="mdy">Tarikh bulan/hari/tahun</option><option value="list">Masa mula, kemudian senarai aras</option></select></label><label>Selang senarai (saat)<input id="lsec" type="number" value="10" min="1"></label><label>Lajur aras selepas masa<input id="col" type="number" value="1" min="1"></label><label>Unit aras<select id="unit"><option value="1">meter</option><option value="0.01">sentimeter</option><option value="0.001">milimeter</option><option value="0.3048">kaki</option></select></label><button class="b" id="reread" disabled>Baca semula</button></div></div>
+<div class="card hide" id="dcard"><dl id="dsum"></dl><div id="dnote" class="mut" style="margin:10px 0"></div><div id="c0"></div><div class="row" style="margin-top:14px"><label>Selang data<select id="step"></select></label><button class="b" id="dostep">Tukar selang</button><button class="b" id="saveraw">Simpan .txt</button><button class="b p" data-go="1">Seterusnya: tapis data</button></div></div></section>
+<section id="s1"><h2>Tapis data</h2><p class="lead">Cerapan dibandingkan dengan model pasang surut. Bacaan yang tersasar melebihi ambang ditanda supaya anda boleh menyemaknya sebelum menerima pembetulan.</p>
+<div class="card"><div class="row"><label>Ambang<select id="k"><option value="2">2 × sisihan (ketat)</option><option value="3" selected>3 × sisihan</option><option value="4">4 × sisihan (longgar)</option></select></label><button class="b p" id="dofil">Semak data</button></div></div>
+<div class="card hide" id="fcard"><div id="fver" class="note"></div><dl id="fsum"></dl><div id="c1" style="margin-top:14px"></div><h3 style="margin-top:18px">Beza cerapan dengan model (m)</h3><div id="c1b"></div><div class="row" style="margin-top:14px"><label>Bacaan ditanda<select id="act" style="width:240px"><option value="m">Ganti dengan nilai model</option><option value="d">Buang</option></select></label><label class="ck"><input type="checkbox" id="gap"> Isi jurang dengan model</label><button class="b p" id="apply">Guna data ditapis</button><button class="b" id="saveout">Simpan senarai bacaan ditanda</button><button class="b" id="saveclean" disabled>Simpan data ditapis</button></div></div></section>
+<section id="s2"><h2>Analisis harmonik</h2><p class="lead">Juzuk pasang surut dikira dengan kuasa dua terkecil. Bilangan juzuk dipilih mengikut tempoh data.</p>
+<div class="card"><div class="row w2"><label>Pengelasan pasang surut<select id="four"><option value="">Dua julat</option><option value="1">Empat julat</option></select></label><button class="b p" id="doana">Jalankan analisis</button></div><p class="mut" id="asrc" style="margin:10px 0 0"></p></div>
+<div id="acard" class="hide"><div id="anote" class="note w"></div><div class="card"><dl id="asum"></dl></div><div class="two"><div class="card"><h3>Aras di atas LAT (m)</h3><table id="tl"></table></div><div class="card"><h3>Aras di atas ISLW (m)</h3><table id="ti"></table></div></div>
+<div class="card"><h3>Juzuk pasang surut</h3><div class="sc"><table id="tc"></table></div><p class="mut">* Tidak dapat diasingkan daripada data, jadi dianggar daripada juzuk utama. Fasa G merujuk UTC, fasa g merujuk zon masa stesen. Ralat ialah anggaran statistik dan biasanya terlalu optimistik.</p><div class="row"><button class="b" id="savecon">Simpan juzuk .csv</button><button class="b" id="saverpt">Simpan laporan .txt</button><button class="b p" data-go="3">Seterusnya: ramalan</button></div></div></div></section>
+<section id="s3"><h2>Ramalan</h2><p class="lead">Guna hasil analisis semasa atau buka fail juzuk .csv yang pernah disimpan.</p>
+<div class="card"><div class="row"><label>Tempoh<select id="pm"></select></label><label>Tahun<input id="py" type="number" min="1900" max="2100"></label><label>Datum<select id="dat"><option value="lat">LAT</option><option value="islw">ISLW</option><option value="z0">Sifar tolok</option><option value="c">Nilai sendiri</option></select></label><label id="czl" class="hide">MSL di atas datum (m)<input id="cz" type="number" step="0.001" value="0"></label><button class="b p" id="dopre">Kira ramalan</button><button class="b" id="opencon">Buka juzuk .csv</button><input id="cfile" type="file" accept=".csv" class="hide"></div><p class="mut" id="psrc" style="margin:10px 0 0"></p></div>
+<div id="pcard" class="hide"><div class="card"><div id="c3"></div></div><div class="card"><h3>Air pasang dan surut</h3><div class="sc"><table id="th"></table></div></div><div class="card"><h3>Aras setiap jam (m)</h3><div class="sc"><table id="tj"></table></div></div><div class="card row"><button class="b" id="savej">Jadual jam .txt</button><button class="b" id="saveh">Pasang/surut .csv</button><button class="b" id="savem">Setiap minit .mnt</button><button class="b" id="savet">Setiap jam (tahun, bulan, …) .txt</button><button class="b p" data-go="4">Seterusnya: laporan</button></div></div></section>
+<section id="s4"><div class="np"><h2>Laporan</h2><p class="lead">Laporan mengandungi butiran stesen, aras, pemalar harmonik, jadual pasang surut bagi tempoh ramalan, dan aras laut purata daripada cerapan.</p><div class="card row"><button class="b p" id="dorep">Jana laporan</button><button class="b" id="print" disabled>Cetak atau simpan PDF</button></div></div><div id="rep" class="hide"></div></section>
+</main><div id="busy" role="status"></div>
+<script id="eng">/* Enjin pasang surut: analisis harmonik kuasa dua terkecil dengan argumen astronomi dan pembetulan nod (f,u). */
+const RAD = Math.PI / 180, J2000 = Date.UTC(2000, 0, 1, 12), BLOCK = 10 * 864e5;
+// [tau, s, h, p, ps, fasa tetap, jenis f/u]
+const PRIM = {
+  SA: [0, 0, 1, 0, 0, 0, '1'], SSA: [0, 0, 2, 0, 0, 0, '1'], MM: [0, 1, 0, -1, 0, 0, 'Mm'], MF: [0, 2, 0, 0, 0, 0, 'Mf'],
+  '2Q1': [1, -3, 0, 2, 0, -90, 'O1'], SIGMA1: [1, -3, 2, 0, 0, -90, 'O1'], Q1: [1, -2, 0, 1, 0, -90, 'O1'], RHO1: [1, -2, 2, -1, 0, -90, 'O1'],
+  O1: [1, -1, 0, 0, 0, -90, 'O1'], M1: [1, 0, 0, 0, 0, 90, 'M1'], CHI1: [1, 0, 2, -1, 0, 90, 'J1'], PI1: [1, 1, -3, 0, 1, -90, '1'],
+  P1: [1, 1, -2, 0, 0, -90, '1'], S1: [1, 1, -1, 0, 0, 180, '1'], K1: [1, 1, 0, 0, 0, 90, 'K1'], PSI1: [1, 1, 1, 0, -1, 90, '1'],
+  PHI1: [1, 1, 2, 0, 0, 90, '1'], THETA1: [1, 2, -2, 1, 0, 90, 'J1'], J1: [1, 2, 0, -1, 0, 90, 'J1'], OO1: [1, 3, 0, 0, 0, 90, 'OO1'],
+  '2N2': [2, -2, 0, 2, 0, 0, 'M2'], MU2: [2, -2, 2, 0, 0, 0, 'M2'], N2: [2, -1, 0, 1, 0, 0, 'M2'], NU2: [2, -1, 2, -1, 0, 0, 'M2'],
+  M2: [2, 0, 0, 0, 0, 0, 'M2'], LAMBDA2: [2, 1, -2, 1, 0, 180, 'M2'], L2: [2, 1, 0, -1, 0, 180, 'L2'], T2: [2, 2, -3, 0, 1, 0, '1'],
+  S2: [2, 2, -2, 0, 0, 0, '1'], R2: [2, 2, -1, 0, -1, 180, '1'], K2: [2, 2, 0, 0, 0, 0, 'K2'], M3: [3, 0, 0, 0, 0, 180, 'M3']
+};
+const COMP = {
+  MSF: { S2: 1, M2: -1 }, MP1: { M2: 1, P1: -1 }, SO1: { S2: 1, O1: -1 }, OQ2: { O1: 1, Q1: 1 }, MNS2: { M2: 1, N2: 1, S2: -1 },
+  OP2: { O1: 1, P1: 1 }, MKS2: { M2: 1, K2: 1, S2: -1 }, MSN2: { M2: 1, S2: 1, N2: -1 }, KJ2: { K1: 1, J1: 1 }, '2SM2': { S2: 2, M2: -1 },
+  MO3: { M2: 1, O1: 1 }, SO3: { S2: 1, O1: 1 }, MK3: { M2: 1, K1: 1 }, SK3: { S2: 1, K1: 1 }, MN4: { M2: 1, N2: 1 }, M4: { M2: 2 },
+  SN4: { S2: 1, N2: 1 }, MS4: { M2: 1, S2: 1 }, MK4: { M2: 1, K2: 1 }, S4: { S2: 2 }, SK4: { S2: 1, K2: 1 }, '2MN6': { M2: 2, N2: 1 },
+  M6: { M2: 3 }, MSN6: { M2: 1, S2: 1, N2: 1 }, '2MS6': { M2: 2, S2: 1 }, '2MK6': { M2: 2, K2: 1 }, '2SM6': { S2: 2, M2: 1 },
+  MSK6: { M2: 1, S2: 1, K2: 1 }, M8: { M2: 4 }, '2MSN8': { M2: 2, S2: 1, N2: 1 }, '3MS8': { M2: 3, S2: 1 }, '2(MS)8': { M2: 2, S2: 2 }
+};
+// Keutamaan apabila rekod terlalu pendek untuk mengasingkan semua juzuk
+const PRIORITY = ('M2 S2 K1 O1 N2 K2 P1 Q1 M4 MS4 SA SSA MSF MM MF MU2 NU2 L2 2N2 T2 J1 OO1 MN4 M6 2MS6 MK3 MO3 M3 SK3 SO3 S4 MK4 SN4 SK4 ' +
+  '2MN6 MSN6 2SM6 MSK6 2MK6 M8 3MS8 2MSN8 2(MS)8 LAMBDA2 2SM2 MSN2 M1 S1 2Q1 SIGMA1 RHO1 MP1 CHI1 PI1 PHI1 PSI1 THETA1 SO1 OQ2 MNS2 OP2 MKS2 R2 KJ2').split(' ');
+// Inferens: [juzuk, rujukan, nisbah amplitud keseimbangan]
+const INFER = [['K2', 'S2', .272], ['T2', 'S2', .059], ['P1', 'K1', .331], ['NU2', 'N2', .194], ['2N2', 'N2', .133]];
+
+const astro = ms => {
+  const T = (ms - J2000) / 864e5 / 36525, hr = ((ms % 864e5) + 864e5) % 864e5 / 36e5;
+  const s = 218.3164477 + 481267.88123421 * T, h = 280.46646 + 36000.76983 * T;
+  return { tau: 15 * hr + h - s, s, h, p: 83.3532465 + 4069.0137287 * T, N: 125.04452 - 1934.136261 * T, ps: 282.93734 + 1.71946 * T };
+};
+const RATE = { s: 481267.88123421 / 876600, h: 36000.76983 / 876600, p: 4069.0137287 / 876600, ps: 1.71946 / 876600 };
+RATE.tau = 15 + RATE.h - RATE.s;
+const primSpeed = d => d[0] * RATE.tau + d[1] * RATE.s + d[2] * RATE.h + d[3] * RATE.p + d[4] * RATE.ps;
+const speedOf = n => PRIM[n] ? primSpeed(PRIM[n]) : Object.entries(COMP[n]).reduce((a, [k, c]) => a + c * primSpeed(PRIM[k]), 0);
+const isKnown = n => !!(PRIM[n] || COMP[n]);
+
+function nodal(kind, a) {
+  const N = a.N * RAD, p = a.p * RAD, c = Math.cos, s = Math.sin, xy = (x, y) => [Math.hypot(x, y), Math.atan2(y, x) / RAD];
+  switch (kind) {
+    case 'Mm': return [1 - .13 * c(N), 0];
+    case 'Mf': return [1.043 + .414 * c(N), -23.7 * s(N) + 2.7 * s(2 * N)];
+    case 'O1': return [1.009 + .187 * c(N) - .015 * c(2 * N), 10.8 * s(N) - 1.3 * s(2 * N)];
+    case 'K1': return [1.006 + .115 * c(N) - .009 * c(2 * N), -8.9 * s(N) + .7 * s(2 * N)];
+    case 'J1': return [1.013 + .168 * c(N), -12.9 * s(N) + 1.3 * s(2 * N)];
+    case 'OO1': return [1.1027 + .6504 * c(N) + .0317 * c(2 * N), -36.7 * s(N) + 4 * s(2 * N)];
+    case 'M2': return [1 - .037 * c(N), -2.1 * s(N)];
+    case 'M3': return [Math.pow(1 - .037 * c(N), 1.5), -3.2 * s(N)];
+    case 'K2': return [1.024 + .286 * c(N) + .008 * c(2 * N), -17.7 * s(N) + .7 * s(2 * N)];
+    case 'L2': return xy(1 - .2505 * c(2 * p) - .1102 * c(2 * p - N) - .0156 * c(2 * p - 2 * N) - .037 * c(N),
+      -.2505 * s(2 * p) - .1102 * s(2 * p - N) - .0156 * s(2 * p - 2 * N) - .037 * s(N));
+    case 'M1': return xy(2 * c(p) + .4 * c(p - N), s(p) + .2 * s(p - N));
+  }
+  return [1, 0];
+}
+// Hujah lengkap (V+u, f) bagi setiap juzuk pada permulaan blok; nod dinilai pada tengah blok
+function blockArgs(names, t0) {
+  const a = astro(t0), m = astro(t0 + BLOCK / 2);
+  const one = n => { const d = PRIM[n], [f, u] = nodal(d[6], m); return [f, d[0] * a.tau + d[1] * a.s + d[2] * a.h + d[3] * a.p + d[4] * a.ps + d[5] + u]; };
+  return names.map(n => {
+    if (PRIM[n]) return one(n);
+    let f = 1, v = 0;
+    for (const [k, c] of Object.entries(COMP[n])) { const [ff, vv] = one(k); f *= Math.pow(ff, Math.abs(c)); v += c * vv; }
+    return [f, v];
+  });
+}
+// Panggil cb(i, f·cos, f·sin) untuk setiap masa UTC (menaik)
+function basis(names, times, cb) {
+  const w = names.map(n => speedOf(n) * RAD / 36e5), m = names.length, C = new Float64Array(m), S = new Float64Array(m);
+  let id = null, t0, F, V;
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i], b = Math.floor(t / BLOCK);
+    if (b !== id) { id = b; t0 = b * BLOCK; const g = blockArgs(names, t0); F = g.map(x => x[0]); V = g.map(x => (x[1] % 360) * RAD); }
+    const dt = t - t0;
+    for (let k = 0; k < m; k++) { const q = V[k] + w[k] * dt; C[k] = F[k] * Math.cos(q); S[k] = F[k] * Math.sin(q); }
+    cb(i, C, S);
+  }
+}
+function predict(con, z0, times, progress) {
+  const names = con.map(c => c.name), a = con.map(c => c.amp * Math.cos(c.g * RAD)), b = con.map(c => c.amp * Math.sin(c.g * RAD));
+  const out = new Float64Array(times.length);
+  basis(names, times, (i, C, S) => { let h = z0; for (let k = 0; k < a.length; k++) h += a[k] * C[k] + b[k] * S[k]; out[i] = h; if (progress && i % 50000 === 0) progress(i / times.length); });
+  return out;
+}
+function selectConstituents(hours, stepH, rayleigh) {
+  const kept = [];
+  for (const n of PRIORITY) {
+    const v = speedOf(n);
+    if (v * stepH >= 180 || v * hours / 360 < rayleigh) continue;
+    if (kept.every(k => Math.abs(speedOf(k) - v) * hours / 360 >= rayleigh)) kept.push(n);
+  }
+  return kept.sort((a, b) => speedOf(a) - speedOf(b));
+}
+function choleskyInverse(A, n) {
+  const L = Float64Array.from(A);
+  for (let j = 0; j < n; j++) {
+    for (let k = 0; k < j; k++) { const q = L[j * n + k]; if (q) for (let i = j; i < n; i++) L[i * n + j] -= L[i * n + k] * q; }
+    const d = L[j * n + j]; if (!(d > 1e-9)) throw Error('Data tidak mencukupi untuk mengasingkan juzuk pasang surut.');
+    const r = Math.sqrt(d); for (let i = j; i < n; i++) L[i * n + j] /= r;
+  }
+  const X = new Float64Array(n * n);
+  for (let c = 0; c < n; c++) {
+    const y = new Float64Array(n); y[c] = 1;
+    for (let i = c; i < n; i++) { let s = y[i]; for (let k = c; k < i; k++) s -= L[i * n + k] * y[k]; y[i] = s / L[i * n + i]; }
+    for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k * n + i] * y[k]; y[i] = s / L[i * n + i]; }
+    for (let i = 0; i < n; i++) X[i * n + c] = y[i];
+  }
+  return X;
+}
+const median = a => { const b = Float64Array.from(a).sort(), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
+function medianStep(t) { const d = []; const k = Math.max(1, Math.floor(t.length / 5000)); for (let i = k; i < t.length; i += k) d.push(t[i] - t[i - 1]); return median(d); }
+
+function analyse(times, h, opt = {}) {
+  const n0 = times.length; if (n0 < 100) throw Error('Data terlalu sedikit untuk dianalisis.');
+  const span = (times[n0 - 1] - times[0]) / 36e5, step = medianStep(times) / 36e5;
+  if (span < 15 * 24 - step * 1.5) throw Error('Tempoh data mesti sekurang-kurangnya 15 hari. Data ini hanya ' + (span / 24).toFixed(1) + ' hari.');
+  // Data rapat dinipiskan untuk penyesuaian sahaja; baki tetap dikira pada semua bacaan
+  const stride = n0 > 30000 ? Math.max(1, Math.floor((1 / 3) / step + 1e-6)) : 1;
+  const tt = [], hh = []; for (let i = 0; i < n0; i += stride) { tt.push(times[i]); hh.push(h[i]); }
+  const names = selectConstituents(span + step, step * stride, opt.rayleigh || .97);
+  const inf = opt.infer === false ? [] : INFER.filter(([c, r]) => !names.includes(c) && names.includes(r));
+  const all = names.concat(inf.map(x => x[0])), m = names.length, P = 2 * m + 1, refs = inf.map(x => names.indexOf(x[1]));
+  const A = new Float64Array(P * P), B = new Float64Array(P), row = new Float64Array(P), mean = hh.reduce((a, b) => a + b, 0) / hh.length;
+  basis(all, tt, (i, C, S) => {
+    row[0] = 1; for (let k = 0; k < m; k++) { row[1 + 2 * k] = C[k]; row[2 + 2 * k] = S[k]; }
+    for (let q = 0; q < inf.length; q++) { row[1 + 2 * refs[q]] += inf[q][2] * C[m + q]; row[2 + 2 * refs[q]] += inf[q][2] * S[m + q]; }
+    const y = hh[i] - mean;
+    for (let a = 0; a < P; a++) { const ra = row[a], o = a * P; B[a] += ra * y; for (let b = 0; b <= a; b++) A[o + b] += ra * row[b]; }
+    if (opt.progress && i % 5000 === 0) opt.progress(i / tt.length);
+  });
+  const inv = choleskyInverse(A, P), x = new Float64Array(P);
+  for (let i = 0; i < P; i++) for (let j = 0; j < P; j++) x[i] += inv[i * P + j] * B[j];
+  const con = names.map((name, k) => ({ name, speed: speedOf(name), amp: Math.hypot(x[1 + 2 * k], x[2 + 2 * k]), g: (Math.atan2(x[2 + 2 * k], x[1 + 2 * k]) / RAD + 360) % 360, k }));
+  inf.forEach(([name, r, q]) => { const c = con.find(z => z.name === r); con.push({ name, speed: speedOf(name), amp: c.amp * q, g: c.g, k: c.k, inferred: r }); });
+  con.sort((a, b) => a.speed - b.speed);
+  const z0 = x[0] + mean, fit = predict(con, z0, times); let ss = 0, ssY = 0;
+  for (let i = 0; i < n0; i++) { ss += (h[i] - fit[i]) ** 2; ssY += (h[i] - mean) ** 2; }
+  const sd = Math.sqrt(ss / Math.max(1, n0 - P));
+  for (const c of con) {
+    const v = (inv[(1 + 2 * c.k) * P + 1 + 2 * c.k] + inv[(2 + 2 * c.k) * P + 2 + 2 * c.k]) / 2;
+    c.ampErr = sd * Math.sqrt(v / stride) * (c.inferred ? c.amp / (con.find(z => z.name === c.inferred).amp || 1) : 1); c.gErr = c.amp ? Math.min(180, c.ampErr / c.amp / RAD) : 180; delete c.k;
+  }
+  return { con, z0, sd, fit, start: times[0], end: times[n0 - 1], n: n0, days: span / 24, stepMin: step * 60, explained: 1 - ss / ssY };
+}
+// Kesan bacaan luar biasa secara berulang; ambang = k × sisihan piawai teguh (MAD)
+function detectOutliers(times, h, k, progress) {
+  let ok = new Uint8Array(times.length).fill(1), r, prev = -1, sigma;
+  for (let it = 0; it < 8; it++) {
+    const t = [], y = []; for (let i = 0; i < times.length; i++) if (ok[i]) { t.push(times[i]); y.push(h[i]); }
+    r = analyse(t, y); const fit = predict(r.con, r.z0, times), res = new Float64Array(times.length);
+    for (let i = 0; i < times.length; i++) res[i] = h[i] - fit[i];
+    sigma = Math.max(.005, 1.4826 * median(res.map(Math.abs))); let bad = 0; const nk = new Uint8Array(times.length);
+    for (let i = 0; i < times.length; i++) { nk[i] = Math.abs(res[i]) <= k * sigma ? 1 : 0; bad += 1 - nk[i]; }
+    r.model = fit; if (progress) progress((it + 1) / 8);
+    const same = nk.every((v, i) => v === ok[i]); ok = nk; if (same || bad === prev && it > 4) break; prev = bad;
+  }
+  let q = 0, n = 0, s2 = 0; for (let i = 0; i < times.length; i++) { const e = (h[i] - r.model[i]) ** 2; q += e; if (ok[i]) { n++; s2 += e; } }
+  return { ok, model: r.model, sigma, sdRaw: Math.sqrt(q / times.length), sdClean: Math.sqrt(s2 / n), bad: times.length - n };
+}
+const ampOf = (con, n) => (con.find(c => c.name === n) || { amp: 0 }).amp;
+function formNumber(con) { return (ampOf(con, 'K1') + ampOf(con, 'O1')) / (ampOf(con, 'M2') + ampOf(con, 'S2')); }
+function tideType(F, four) {
+  if (!four) return F <= .5 ? 'Separuh harian' : 'Harian';
+  return F <= .25 ? 'Separuh harian' : F <= 1.5 ? 'Campuran, terutamanya separuh harian' : F <= 3 ? 'Campuran, terutamanya harian' : 'Harian';
+}
+function levels(con, progress) {
+  // LAT/HAT: ekstrem ramalan 19 tahun (2020–2038), sampel 30 minit diperhalusi secara parabola
+  const t0 = Date.UTC(2020, 0, 1), dt = 18e5, N = 19 * 365.25 * 48; let lo = 1e9, hi = -1e9; const CH = 17532;
+  for (let o = 0; o < N; o += CH) {
+    const t = new Float64Array(CH + 2); for (let i = 0; i < t.length; i++) t[i] = t0 + (o + i - 1) * dt;
+    const h = predict(con, 0, t);
+    for (let i = 1; i <= CH; i++) if ((h[i] - h[i - 1]) * (h[i + 1] - h[i]) <= 0) { const v = vertex(h[i - 1], h[i], h[i + 1])[1]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (progress) progress(o / N);
+  }
+  const m = ampOf(con, 'M2'), s = ampOf(con, 'S2'), k = ampOf(con, 'K1'), o = ampOf(con, 'O1'), F = formNumber(con);
+  const set = F > 1.5 ? [['MHHW', k + o], ['MLHW', Math.abs(k - o)], ['MSL', 0], ['MHLW', -Math.abs(k - o)], ['MLLW', -(k + o)]] : [['MHWS', m + s], ['MHWN', Math.abs(m - s)], ['MSL', 0], ['MLWN', -Math.abs(m - s)], ['MLWS', -(m + s)]];
+  return { lat: lo, hat: hi, islw: -(m + s + k + o), set, F };
+}
+function vertex(a, b, c) { const d = a - 2 * b + c, x = d ? Math.max(-1, Math.min(1, .5 * (a - c) / d)) : 0; return [x, b - .25 * (a - c) * x]; }
+function highLow(con, z0, from, to) {
+  const dt = 36e4, n = Math.round((to - from) / dt) + 3, t = new Float64Array(n); for (let i = 0; i < n; i++) t[i] = from + (i - 1) * dt;
+  const h = predict(con, z0, t), out = [];
+  for (let i = 1; i < n - 1; i++) {
+    const a = h[i] - h[i - 1], b = h[i + 1] - h[i];
+    if (a > 0 && b <= 0 || a < 0 && b >= 0) { const [x, v] = vertex(h[i - 1], h[i], h[i + 1]), tm = t[i] + x * dt; if (tm >= from && tm < to) out.push({ t: tm, h: v, hi: a > 0 }); }
+  }
+  return out;
+}
+// Fasa bulan: beza longitud ketara Bulan–Matahari, gangguan utama sahaja (ketepatan beberapa minit)
+function moonPhases(from, to) {
+  const el = ms => { const T = (ms - J2000) / 864e5 / 36525, a = astro(ms), D = (a.s - a.h) * RAD, M = (357.52911 + 35999.05029 * T) * RAD, m = (134.9633964 + 477198.8675055 * T) * RAD, F = (93.272095 + 483202.0175233 * T) * RAD;
+    const S = Math.sin; return a.s - a.h + 6.2888 * S(m) + 1.274 * S(2 * D - m) + .6583 * S(2 * D) + .2136 * S(2 * m) - .1851 * S(M) - .1143 * S(2 * F) + .0588 * S(2 * D - 2 * m) + .0571 * S(2 * D - M - m) + .0533 * S(2 * D + m) + .0458 * S(2 * D - M) - .0409 * S(M - m) - .0347 * S(D) - .0304 * S(M + m) - 1.9146 * S(M) - .02 * S(2 * M) + .0057; };
+  const out = [], q = t => Math.floor(el(t) / 90);
+  for (let t = from; t < to; t += 216e5) if (q(t) !== q(t + 216e5)) { let a = t, b = t + 216e5; const k = q(b); while (b - a > 1000) { const c = (a + b) / 2; q(c) === k ? b = c : a = c; } if (b < to) out.push({ t: b, phase: ((k % 4) + 4) % 4 }); }
+  return out;
+}
+// Pembaca fail tolok: format Totis dan pelbagai format tarikh/masa
+function parseTide(text, opt = {}) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/), t = [], h = []; let bad = 0, sample = '', fmt = '', start = null;
+  const mk = (Y, M, D, a, b, s) => { Y = +Y; if (Y < 100) Y += Y < 70 ? 2000 : 1900; const v = Date.UTC(Y, M - 1, D, a, b, s || 0), d = new Date(v); return d.getUTCMonth() === M - 1 && d.getUTCDate() === +D && a < 25 && b < 60 ? v : NaN; };
+  const NUM = '[-+]?\\d*\\.?\\d+(?:[eE][-+]?\\d+)?', list = new RegExp('^\\s*(\\d{4})[,;\\s]+(\\d{1,2})[,;\\s]+(\\d{1,2})[,;\\s]+(\\d{1,2})[,;\\s]+(\\d{1,2})(?:[,;\\s]+(\\d{1,2}(?:\\.0+)?))?[,;\\s]+(' + NUM + ')\\s*$');
+  const dre = /(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4})[T;,\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?\s*(AM|PM)?/i, num1 = new RegExp('^\\s*(' + NUM + ')\\s*$');
+  const lab = [/D\s*\(m\)\s*=\s*([-+]?\d*\.?\d+)/i, /TIDE HEIGHT\s*:\s*([-+]?\d*\.?\d+)/i];
+  for (const L of lines) {
+    if (!L.trim()) continue; let m, tm = NaN, v = NaN;
+    if (opt.list && (m = dre.exec(L))) { if (!t.length) start = m[1].length === 4 ? mk(m[1], m[2], m[3], +m[4], +m[5], +(m[6] || 0)) : mk(m[3], m[2], m[1], +m[4], +m[5], +(m[6] || 0)); continue; }
+    if ((m = /^\$PVTM\w*,[^,]*,(\d\d)(\d\d)(\d{4}|\d\d),(\d\d)(\d\d)(\d\d)[^,]*,([-+]?\d*\.?\d+)/.exec(L))) { tm = mk(m[3], m[2], m[1], +m[4], +m[5], +m[6]); v = +m[7]; fmt = fmt || 'Valeport ($PVTM)'; }
+    else
+    if ((m = list.exec(L))) { tm = mk(m[1], m[2], m[3], +m[4], +m[5], +(m[6] || 0)); v = +m[7]; fmt = fmt || 'Totis (tahun, bulan, hari, jam, minit, aras)'; }
+    else if ((m = dre.exec(L))) {
+      let [, a, b, c, H, mi, s, ap] = m; H = +H; if (ap) H = H % 12 + (/p/i.test(ap) ? 12 : 0);
+      if (a.length === 4) tm = mk(a, b, c, H, +mi, +(s || 0)); else tm = opt.mdy ? mk(c, a, b, H, +mi, +(s || 0)) : mk(c, b, a, H, +mi, +(s || 0));
+      const rest = L.slice(m.index + m[0].length), z = lab.map(r => r.exec(L)).find(Boolean);
+      if (z) { v = +z[1]; fmt = fmt || 'Valeport (berlabel)'; }
+      else { const ns = rest.split(/[,;\t ]+/).filter(x => x !== '' && new RegExp('^' + NUM + '$').test(x)); if (ns.length) { v = +ns[Math.min((opt.col || 1) - 1, ns.length - 1)]; fmt = fmt || 'Tarikh, masa, aras'; } else if (!t.length) { start = tm; continue; } }
+    } else if (start !== null && (m = num1.exec(L))) { tm = start + t.length * (opt.listSec || 10) * 1000; v = +m[1]; fmt = 'Senarai aras selepas masa mula (selang ' + (opt.listSec || 10) + ' saat)'; }
+    else { if (t.length) { bad++; sample = sample || L.slice(0, 80); } continue; }
+    if (isNaN(tm) || isNaN(v)) { bad++; sample = sample || L.slice(0, 80); continue; }
+    t.push(tm); h.push(v);
+  }
+  // Susun, buang masa berulang
+  const ix = t.map((_, i) => i).sort((a, b) => t[a] - t[b]), T = [], H = []; let dup = 0;
+  for (const i of ix) { if (T.length && t[i] === T[T.length - 1]) { dup++; continue; } T.push(t[i]); H.push(h[i] * (opt.scale || 1)); }
+  return { t: T, h: H, bad, dup, sample, fmt };
+}
+function resample(t, h, min) { const s = min * 6e4, T = [], H = []; for (let i = 0; i < t.length; i++) if (t[i] % s === 0) { T.push(t[i]); H.push(h[i]); } return { t: T, h: H }; }
+</script>
+<script>
+/* Senarai stesen: sama dengan src/modules/tcurve/data/stationsRegistry.ts (disemak oleh src/modules/pasut/pasut.test.ts) */
+const ST=[["Pulau Langkawi","Kedah",6.43028,99.76306],["Pulau Pinang","Pulau Pinang",5.42139,100.345],["Lumut","Perak",4.23528,100.6125],["Port Klang","Selangor",3.05083,101.35611],["Tg. Keling","Melaka",2.215,102.15278],["Kukup","Johor",1.325,103.44083],["Johor Bahru","Johor",1.46167,103.79167],["Tg. Sedili","Johor",1.93056,104.11306],["Pulau Tioman","Pahang",2.80722,104.13833],["Tg. Gelang","Pahang",3.97528,103.42778],["Chendering","Terengganu",5.26389,103.18417],["Geting","Kelantan",6.22611,102.10528],["Pulau Lakei","Sarawak",1.75,110.5],["Sejingkat","Sarawak",1.58306,110.4225],["Bintulu","Sarawak",3.26139,113.06722],["Miri","Sarawak",4.40056,113.97694],["Kota Kinabalu","Sabah",5.99556,116.08056],["Kudat","Sabah",6.8775,116.84556],["Sandakan","Sabah",5.80889,118.08111],["Lahad Datu","Sabah",5.01833,118.34778],["Tawau","Sabah",4.24444,117.87806],["Labuan","Wilayah Persekutuan",5.27417,115.24333]];
+const $=i=>document.getElementById(i),BLN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],HR=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],FASA=['Bulan baharu','Suku pertama','Bulan penuh','Suku akhir'];
+const p2=n=>String(n).padStart(2,'0'),D=t=>new Date(t),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dstr=t=>{const d=D(t);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()},hm=t=>{const d=D(Math.round(t/6e4)*6e4);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())},f3=x=>(Math.abs(x)<5e-4?0:x).toFixed(3),f2=x=>(Math.abs(x)<5e-3?0:x).toFixed(2);
+const S={text:null,name:'data',raw:null,fil:null,clean:null,ana:null,lev:null,pre:null};
+const tzms=()=>(+$('tz').value||0)*36e5,utc=a=>Array.from(a,x=>x-tzms());
+/* Kerja berat dibuat dalam Worker; jika disekat, dibuat terus di halaman */
+const FN={parse:(t,o)=>parseTide(t,o),outlier:(t,h,k,p)=>detectOutliers(t,h,k,p),analyse:(t,h,p)=>{const r=analyse(t,h,{progress:x=>p(x*.5)});return{r,lev:levels(r.con,x=>p(.5+x*.5))}},levels:(c,p)=>levels(c,p),predict:(c,z,t,p)=>predict(c,z,t,p),hl:(c,z,a,b)=>highLow(c,z,a,b),minute:(c,z,a,b,tz,p)=>{const n=Math.round((b-a)/6e4),t=new Float64Array(n);for(let i=0;i<n;i++)t[i]=a+i*6e4;const h=predict(c,z,t,p),o=[];for(let i=0;i<n;i++){const d=new Date(t[i]+tz);o.push(d.getUTCDate()+'/'+(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' '+d.getUTCHours()+':'+d.getUTCMinutes()+' '+h[i].toFixed(4))}return o.join('\r\n')}};
+let W=null,seq=0;const wait={};
+try{W=new Worker(URL.createObjectURL(new Blob([$('eng').textContent+';const FN={'+Object.entries(FN).map(([k,f])=>k+':'+f).join(',')+'};onmessage=e=>{const[id,fn,a]=e.data;try{postMessage([id,"ok",FN[fn](...a,x=>postMessage([id,"p",x]))])}catch(x){postMessage([id,"err",x.message])}}'])));W.onmessage=e=>{const[id,k,v]=e.data;if(k==='p')$('busy').textContent=wait[id].l+' '+Math.round(v*100)+'%';else{k==='ok'?wait[id].y(v):wait[id].n(Error(v));delete wait[id]}}}catch(e){W=null}
+const NA={parse:2,outlier:3,analyse:2,levels:1,predict:3,hl:4,minute:5};
+async function run(l,fn,...a){$('busy').textContent=l;$('busy').style.display='block';try{if(W)return await new Promise((y,n)=>{const id=++seq;wait[id]={y,n,l};W.postMessage([id,fn,a.slice(0,NA[fn])])});await new Promise(r=>setTimeout(r,30));return FN[fn](...a.slice(0,NA[fn]),()=>{})}finally{$('busy').style.display='none'}}
+const say=(t,c='')=>{$('msg').className='note np '+c;$('msg').textContent=t||'';if(t)scrollTo(0,0)};
+const on=(i,f)=>$(i).onclick=async()=>{say();$(i).disabled=true;try{await f()}catch(e){say(e.message,'e')}finally{$(i).disabled=false}};
+function save(n,t,ty='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty+';charset=utf-8'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+const slug=()=>($('nama').value.trim()||S.name).replace(/[^\p{L}\d]+/gu,'_');
+const dl=(id,a)=>$(id).innerHTML=a.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+/* Navigasi */
+const TAB=['Data','Tapis','Analisis','Ramalan','Laporan'];$('tabs').innerHTML=TAB.map((t,i)=>`<button data-go="${i}"><i>${i+1}</i>${t}</button>`).join('');
+function go(i){TAB.forEach((_,j)=>$('s'+j).classList.toggle('hide',j!==i));document.querySelectorAll('nav button').forEach((b,j)=>j===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));say();const need=[0,S.raw,S.raw,1,S.ana][i];if(i&&!need)say(i===4?'Jalankan analisis atau buka fail juzuk dahulu.':'Buka fail cerapan dahulu di bahagian Data.','w');src();CH.forEach(c=>c.draw())}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(+b.dataset.go);scrollTo(0,0)}});
+function src(){$('asrc').textContent=S.clean?'Data: selepas tapisan ('+S.clean.t.length+' bacaan).':S.raw?'Data: asal, belum ditapis ('+S.raw.t.length+' bacaan).':'';$('psrc').textContent=S.ana?'Juzuk: '+S.ana.con.length+' daripada '+(S.ana.src||'analisis semasa')+'.':'Belum ada juzuk. Jalankan analisis atau buka fail juzuk .csv.'}
+/* Carta: seret untuk gerak, roda tetikus untuk zum */
+const CH=[];
+function chart(id,ser){const el=$(id);el.innerHTML='<div class="key">'+ser.map(s=>`<span><b style="background:${s.c}"></b>${s.n}</span>`).join('')+'<span></span></div><canvas></canvas><div class="mut">Seret untuk gerak, roda tetikus untuk zum, klik dua kali untuk papar semua.</div>';
+const cv=el.querySelector('canvas'),out=el.querySelector('.key span:last-child'),lo=ser[0].t[0],hi=ser[0].t[ser[0].t.length-1];let a=lo,b=hi,drag=null;const L=46,B=24;
+const bs=(t,x)=>{let l=0,h=t.length;while(l<h){const m=l+h>>1;t[m]<x?l=m+1:h=m}return l};
+const c={el,draw(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);g.font='12px Segoe UI,sans-serif';let mn=1e9,mx=-1e9;for(const s of ser)for(let i=bs(s.t,a);i<s.t.length&&s.t[i]<=b;i++){const v=s.h[i];if(v<mn)mn=v;if(v>mx)mx=v}if(mn>mx)return;const pd=(mx-mn)*.06||.1;mn-=pd;mx+=pd;const X=t=>L+(t-a)/(b-a)*(w-L-6),Y=v=>6+(mx-v)/(mx-mn)*(h-B-6);
+let st=10**Math.floor(Math.log10((mx-mn)/4));for(const q of[5,2])if((mx-mn)/(st*q)>=3.5){st*=q;break}g.textAlign='right';g.fillStyle='#5a6d75';g.strokeStyle='#e3eaec';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-6,Y(v));g.stroke();g.fillText(v.toFixed(st<.1?2:1),L-6,Y(v)+4)}
+g.textAlign='center';const sp=b-a,ts=[36e5,108e5,216e5,432e5,864e5,1728e5,432e6,864e6,2592e6,7776e6,31536e6].find(q=>sp/q<w/85)||31536e6;for(let t=Math.ceil(a/ts)*ts;t<b;t+=ts){const x=X(t),d=dstr(t);if(x>L+25&&x<w-30)g.fillText(ts<864e5?d.slice(0,5)+' '+hm(t):ts<2592e6?d.slice(0,5):d.slice(3),x,h-6)}
+g.save();g.beginPath();g.rect(L,0,w-L-4,h-B);g.clip();for(const s of ser){g.strokeStyle=g.fillStyle=s.c;g.lineWidth=1.4;const i0=Math.max(0,bs(s.t,a)-1),i1=Math.min(s.t.length,bs(s.t,b)+1);if(s.dot){for(let i=i0;i<i1;i++){g.beginPath();g.arc(X(s.t[i]),Y(s.h[i]),3,0,7);g.fill()}continue}g.beginPath();const gp=(s.gap||1e15),n=i1-i0;let pen=0;if(n<4*w)for(let i=i0;i<i1;i++){const x=X(s.t[i]),y=Y(s.h[i]);if(pen&&s.t[i]-s.t[i-1]<=gp)g.lineTo(x,y);else g.moveTo(x,y);pen=1}else{let px=-1,l,u;for(let i=i0;i<i1;i++){const x=X(s.t[i])|0,v=s.h[i];if(x!==px){if(px>=0){g.moveTo(px,Y(l));g.lineTo(px,Y(u)+.5)}px=x;l=u=v}else{if(v<l)l=v;if(v>u)u=v}}g.moveTo(px,Y(l));g.lineTo(px,Y(u)+.5)}g.stroke()}g.restore();c.T=x=>a+(x-L)/(w-L-6)*(b-a);c.bs=bs}};
+const lim=()=>{const s=Math.min(b-a,hi-lo);if(a<lo){a=lo;b=lo+s}if(b>hi){b=hi;a=hi-s}};
+cv.onwheel=e=>{e.preventDefault();const t=c.T(e.offsetX),k=e.deltaY<0?.75:1.33;if((b-a)*k<108e5&&k<1)return;a=t-(t-a)*k;b=t+(b-t)*k;lim();c.draw()};cv.onpointerdown=e=>{drag=[e.clientX,a,b];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;cv.ondblclick=()=>{a=lo;b=hi;c.draw()};
+cv.onpointermove=e=>{if(drag){const d=(drag[0]-e.clientX)/(cv.clientWidth-L-6)*(drag[2]-drag[1]);a=drag[1]+d;b=drag[2]+d;lim();c.draw()}else{const s=ser[0],i=Math.min(s.t.length-1,bs(s.t,c.T(e.offsetX)));out.textContent=dstr(s.t[i])+' '+hm(s.t[i])+'  '+f3(s.h[i])+' m'}};
+const k=CH.findIndex(x=>x.el===el);if(k>=0)CH.splice(k,1);CH.push(c);c.draw()}
+addEventListener('resize',()=>CH.forEach(c=>c.draw()));
+/* 1 Data */
+$('pre').innerHTML='<option value="">Pilih atau isi sendiri</option>'+ST.map((s,i)=>`<option value="${i}">${esc(s[0])}, ${esc(s[1])}</option>`).join('');$('pre').onchange=()=>{const s=ST[$('pre').value];if(s)[$('nama').value,$('lok').value,$('lat').value,$('lon').value]=s};
+$('tz').onchange=()=>{if(S.ana||S.fil){S.ana=S.lev=S.pre=S.fil=S.clean=null;['fcard','acard','pcard','rep'].forEach(i=>$(i).classList.add('hide'));$('print').disabled=true;src();say('Zon masa berubah. Jalankan semula tapisan, analisis dan ramalan.','w')}};
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};for(const v of['dragover','dragleave','drop'])$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.toggle('on',v==='dragover');if(v==='drop')load(e.dataTransfer.files[0])});
+async function load(f){if(!f)return;S.text=await f.text();S.name=f.name.replace(/\.[^.]*$/,'');$('reread').disabled=false;read()}
+on('reread',()=>read());
+async function read(){say();try{const k=$('kind').value,r=await run('Membaca fail…','parse',S.text,{mdy:k==='mdy',list:k==='list',listSec:+$('lsec').value||10,col:+$('col').value||1,scale:+$('unit').value});if(r.t.length<2)throw Error('Tiada data tarikh, masa dan aras yang dapat dibaca. Cuba tukar susunan fail.');setRaw(r)}catch(e){say(e.message,'e')}}
+function setRaw(r){S.raw=r;S.clean=S.fil=S.ana=S.lev=S.pre=null;['fcard','acard','pcard','rep'].forEach(i=>$(i).classList.add('hide'));$('print').disabled=true;$('saveclean').disabled=true;const n=r.t.length,st=medianStep(r.t);r.step=st;const full=Math.round((r.t[n-1]-r.t[0])/st)+1;let g=0,mn=1e9,mx=-1e9;for(let i=0;i<n;i++){if(i&&r.t[i]-r.t[i-1]>st*1.5)g++;mn=Math.min(mn,r.h[i]);mx=Math.max(mx,r.h[i])}
+$('dcard').classList.remove('hide');dl('dsum',[['Bacaan',n.toLocaleString('ms')],['Mula',dstr(r.t[0])+' '+hm(r.t[0])],['Tamat',dstr(r.t[n-1])+' '+hm(r.t[n-1])],['Tempoh',((r.t[n-1]-r.t[0]+st)/864e5).toFixed(1)+' hari'],['Selang',st<6e4?st/1e3+' saat':+(st/6e4).toFixed(2)+' minit'],['Kelengkapan',Math.min(100,n/full*100).toFixed(1)+'%'],['Julat aras',f2(mn)+' hingga '+f2(mx)+' m']]);
+$('dnote').textContent='Format: '+r.fmt+'. '+(g?g+' jurang data. ':'Tiada jurang. ')+(r.dup?r.dup+' masa berulang dibuang. ':'')+(r.bad?r.bad+' baris tidak dapat dibaca, contohnya "'+r.sample+'".':'');
+chart('c0',[{n:'Cerapan',c:'#0b6275',t:r.t,h:r.h,gap:st*1.5}]);const m=st/6e4;$('step').innerHTML=[1,2,5,6,10,15,20,30,60].filter(x=>x>m&&Math.abs(x/m-Math.round(x/m))<1e-6).map(x=>`<option value="${x}">${x} minit</option>`).join('');const no=!$('step').options.length;$('step').parentNode.classList.toggle('hide',no);$('dostep').classList.toggle('hide',no);src()}
+on('dostep',()=>{const r=resample(S.raw.t,S.raw.h,+$('step').value);if(r.t.length<2)throw Error('Tiada bacaan tepat pada selang itu.');setRaw({...S.raw,...r,dup:0,bad:0})});
+const totis=(t,h)=>t.map((x,i)=>{const d=D(x),s=d.getUTCSeconds();return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()].concat(S.raw&&S.raw.step<6e4?[s]:[],h[i].toFixed(3)).join(',')}).join('\r\n');
+on('saveraw',()=>save(slug()+'_cerapan.txt',totis(S.raw.t,S.raw.h)));
+/* 2 Tapis */
+on('dofil',async()=>{if(!S.raw)throw Error('Buka fail cerapan dahulu.');const r=S.raw,q=await run('Menyemak data…','outlier',utc(r.t),r.h,+$('k').value);S.fil=q;$('fcard').classList.remove('hide');const sd=q.sdRaw,pc=q.bad/r.t.length*100;
+$('fver').className='note '+(sd<=.1?'':sd<=.2?'w':'e');$('fver').textContent=sd<=.1?'Sisihan piawai cerapan tidak melebihi 0.1 m. Data sesuai untuk diproses.':sd<=.2?'Sisihan piawai cerapan antara 0.1 dan 0.2 m. Semak bacaan yang ditanda sebelum menerima tapisan.':'Sisihan piawai cerapan melebihi 0.2 m. Panduan TOTIS menolak data sebegini. Teruskan hanya jika puncanya ialah beberapa bacaan rosak yang jelas pada graf.';
+dl('fsum',[['Sisihan piawai, data asal',f3(sd)+' m'],['Selepas tapisan',f3(q.sdClean)+' m'],['Ambang',f3(q.sigma*$('k').value)+' m'],['Bacaan ditanda',q.bad+' ('+pc.toFixed(1)+'%)']]);
+const ix=r.t.map((_,i)=>i).filter(i=>!q.ok[i]);chart('c1',[{n:'Cerapan',c:'#8fa3aa',t:r.t,h:r.h,gap:r.step*1.5},{n:'Model',c:'#0b6275',t:r.t,h:q.model,gap:r.step*1.5},{n:'Ditanda',c:'#b93a24',dot:1,t:ix.map(i=>r.t[i]),h:ix.map(i=>r.h[i])}]);const df=r.h.map((v,i)=>v-q.model[i]);chart('c1b',[{n:'Beza',c:'#5a6d75',t:r.t,h:df,gap:r.step*1.5},{n:'Ditanda',c:'#b93a24',dot:1,t:ix.map(i=>r.t[i]),h:ix.map(i=>df[i])}])});
+on('apply',async()=>{const r=S.raw,q=S.fil,t=[],h=[],del=$('act').value==='d',fill=$('gap').checked,add=[];let last=null;for(let i=0;i<r.t.length;i++){if(fill&&last!==null)for(let x=last+r.step;x<r.t[i]-r.step/2;x+=r.step)add.push(x);last=r.t[i];if(q.ok[i]){t.push(r.t[i]);h.push(r.h[i])}else if(!del){t.push(r.t[i]);h.push(q.model[i])}}
+if(add.length){const ok=r.t.map((_,i)=>i).filter(i=>q.ok[i]),a=await run('Mengisi jurang…','analyse',utc(ok.map(i=>r.t[i])),ok.map(i=>r.h[i])),v=await run('Mengisi jurang…','predict',a.r.con,a.r.z0,utc(add));const z=t.map((x,i)=>[x,h[i]]).concat(add.map((x,i)=>[x,v[i]])).sort((a,b)=>a[0]-b[0]);S.clean={t:z.map(x=>x[0]),h:z.map(x=>x[1])}}else S.clean={t,h};
+S.clean.info=q.bad+' bacaan '+(del?'dibuang':'diganti dengan model')+(add.length?', '+add.length+' jurang diisi':'');$('saveclean').disabled=false;S.ana=S.lev=S.pre=null;['acard','pcard','rep'].forEach(i=>$(i).classList.add('hide'));$('print').disabled=true;go(2);say('Data ditapis sedia untuk dianalisis: '+S.clean.info+'.')});
+on('saveout',()=>{const r=S.raw,q=S.fil;save(slug()+'_ditanda.csv','\ufeffMasa,Cerapan (m),Model (m),Beza (m)\r\n'+r.t.map((x,i)=>q.ok[i]?0:dstr(x)+' '+hm(x)+','+f3(r.h[i])+','+f3(q.model[i])+','+f3(r.h[i]-q.model[i])).filter(Boolean).join('\r\n'),'text/csv')});
+$('saveclean').onclick=()=>save(slug()+'_ditapis.txt',totis(S.clean.t,S.clean.h));
+/* 3 Analisis */
+on('doana',async()=>{const d=S.clean||S.raw;if(!d)throw Error('Buka fail cerapan dahulu.');const q=await run('Menganalisis…','analyse',utc(d.t),d.h);S.ana=q.r;S.ana.tz=+$('tz').value;S.lev=q.lev;S.pre=null;$('pcard').classList.add('hide');showAna()});
+$('four').onchange=()=>S.ana&&showAna();
+const zo=k=>k==='lat'?-S.lev.lat:k==='islw'?-S.lev.islw:k==='z0'?S.ana.z0:+$('cz').value||0;
+const lset=k=>{const z=zo(k),a=S.lev.set.map(([n,v])=>[n,z+v]).reverse();return k==='lat'?[['LAT',0],...a,['HAT',z+S.lev.hat]]:a};
+const typ=()=>tideType(S.lev.F,$('four').value),gz=c=>(((c.g+c.speed*S.ana.tz)%360)+360)%360;
+const ltab=k=>'<tr><th>Aras<th>Tinggi</tr>'+lset(k).map(([n,v])=>`<tr><td>${n}<td>${f3(v)}</tr>`).join('');
+function showAna(){const r=S.ana;$('acard').classList.remove('hide');$('anote').textContent=r.src?'':(r.days<29?'Tempoh data kurang daripada 29 hari. Beberapa juzuk dianggar dan nilai LAT, HAT serta ramalan hanyalah anggaran kasar.':r.days<364?'Tempoh data kurang daripada setahun. Perubahan bermusim tidak dapat ditentukan sepenuhnya, jadi MSL, LAT dan HAT ialah anggaran.':'');
+dl('asum',(r.src?[]:[['Mula',dstr(r.start+tzms())],['Tamat',dstr(r.end+tzms())],['Tempoh',r.days.toFixed(3)+' hari'],['Sisihan piawai',f3(r.sd)+' m'],['Varians diterangkan',(r.explained*100).toFixed(2)+'%']]).concat([['MSL di atas sifar tolok',f3(r.z0)+' m'],['Nombor bentuk F',f3(S.lev.F)],['Jenis pasang surut',typ()]]));
+$('tl').innerHTML=ltab('lat');$('ti').innerHTML=ltab('islw');$('tc').innerHTML='<tr><th>Juzuk<th>Laju (°/jam)<th>Amplitud (m)<th>Ralat (m)<th>Fasa G (°)<th>Fasa g (°)<th>Ralat (°)</tr>'+r.con.map(c=>`<tr><td>${c.name}${c.inferred?' *':''}<td>${c.speed.toFixed(6)}<td>${c.amp.toFixed(4)}<td>${c.ampErr==null?'':c.ampErr.toFixed(4)}<td>${c.g.toFixed(2)}<td>${gz(c).toFixed(2)}<td>${c.gErr==null?'':c.gErr.toFixed(1)}</tr>`).join('');src()}
+on('savecon',()=>save(slug()+'_juzuk.csv','\ufeff'+['#stesen,'+$('nama').value.replace(/,/g,' '),'#lokasi,'+$('lok').value.replace(/,/g,' '),'#latitud,'+$('lat').value,'#longitud,'+$('lon').value,'#zon,'+S.ana.tz,'#MSL_sifar_tolok,'+S.ana.z0.toFixed(5),'juzuk,laju_darjah_per_jam,amplitud_m,fasa_G_UTC',...S.ana.con.map(c=>[c.name,c.speed.toFixed(7),c.amp.toFixed(6),c.g.toFixed(4)].join(','))].join('\r\n'),'text/csv'));
+on('saverpt',()=>{const r=S.ana,L=(a,b)=>'  '+a.padEnd(32)+': '+b,o=['LAPORAN ANALISIS PASANG SURUT','',L('Stesen',$('nama').value),L('Lokasi',$('lok').value),L('Latitud, longitud',$('lat').value+', '+$('lon').value),L('Zon masa','UTC+'+r.tz)];if(!r.src)o.push(L('Mula cerapan',dstr(r.start+tzms())+' '+hm(r.start+tzms())),L('Tamat cerapan',dstr(r.end+tzms())+' '+hm(r.end+tzms())),L('Tempoh (hari)',r.days.toFixed(3)),L('Sisihan piawai (m)',f3(r.sd)));o.push(L('MSL di atas sifar tolok (m)',f3(r.z0)),L('Jenis pasang surut',typ()+' (F='+f3(S.lev.F)+')'));for(const[k,n]of[['lat','LAT'],['islw','ISLW']]){o.push('','ARAS DI ATAS '+n+' (m)');const a=lset(k);o.push('  '+a.map(x=>x[0].padStart(8)).join(''),'  '+a.map(x=>f3(x[1]).padStart(8)).join(''))}o.push('','JUZUK PASANG SURUT','   No  Juzuk       Amplitud (m)   Fasa g ('+'UTC+'+r.tz+')   Fasa G (UTC)');r.con.forEach((c,i)=>o.push(String(i+1).padStart(5)+'  '+(c.name+(c.inferred?'*':'')).padEnd(10)+c.amp.toFixed(6).padStart(12)+gz(c).toFixed(3).padStart(17)+c.g.toFixed(3).padStart(15)));save(slug()+'_analisis.txt',o.join('\r\n'))});
+/* 4 Ramalan */
+$('pm').innerHTML='<option value="">Setahun</option>'+BLN.map((b,i)=>`<option value="${i}">${b}</option>`).join('');$('py').value=new Date().getFullYear();$('dat').onchange=()=>$('czl').classList.toggle('hide',$('dat').value!=='c');$('opencon').onclick=()=>$('cfile').click();
+$('cfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say();try{const con=[],h={};for(const l of(await f.text()).replace(/^\ufeff/,'').split(/\r?\n/)){const p=l.split(/[,;]/);if(l[0]==='#')h[p[0].slice(1)]=p[1];else if(isKnown(p[0])&&isFinite(p[2])&&isFinite(p[3])&&p[3]!=='')con.push({name:p[0],speed:speedOf(p[0]),amp:+p[2],g:+p[3]})}if(!con.length)throw Error('Fail ini bukan fail juzuk yang disimpan daripada aplikasi ini.');
+$('nama').value=h.stesen||'';$('lok').value=h.lokasi||'';$('lat').value=h.latitud||'';$('lon').value=h.longitud||'';if(h.zon)$('tz').value=h.zon;const lev=await run('Mengira LAT dan HAT…','levels',con);S.raw=S.clean=S.fil=S.pre=null;S.ana={con,z0:+h.MSL_sifar_tolok||0,tz:+$('tz').value,src:'fail '+f.name};S.lev=lev;['dcard','fcard','pcard','rep'].forEach(i=>$(i).classList.add('hide'));$('print').disabled=true;showAna();say(con.length+' juzuk dibuka.')}catch(x){say(x.message,'e')}};
+on('dopre',async()=>{if(!S.ana)throw Error('Jalankan analisis atau buka fail juzuk .csv dahulu.');const y=+$('py').value,m=$('pm').value;if(!(y>=1900&&y<=2100))throw Error('Tahun mesti antara 1900 dan 2100.');const a=Date.UTC(y,m===''?0:+m,1),b=m===''?Date.UTC(y+1,0,1):Date.UTC(y,+m+1,1),k=$('dat').value,z=zo(k),mk=s=>{const t=[];for(let x=a;x<=b;x+=s)t.push(x);return t},t=mk(6e5);
+const h=await run('Mengira ramalan…','predict',S.ana.con,z,utc(t)),hl=(await run('Mencari air pasang dan surut…','hl',S.ana.con,z,a-tzms(),b-tzms())).map(e=>({...e,t:Math.min(Math.round((e.t+tzms())/6e4)*6e4,b-6e4)})),T=[],H=[];t.forEach((x,i)=>{if(x%36e5===0&&x<b){T.push(x);H.push(h[i])}});
+S.pre={a,b,y,m,z,dn:{lat:'LAT',islw:'ISLW',z0:'sifar tolok',c:'datum pilihan'}[k],T,H,hl};$('pcard').classList.remove('hide');chart('c3',[{n:'Ramalan di atas '+S.pre.dn,c:'#0b6275',t,h}]);
+$('th').innerHTML='<tr><th>Tarikh<th>Masa<th>Tinggi (m)<th>Jenis</tr>'+hl.map(e=>`<tr><td>${HR[D(e.t).getUTCDay()]} ${dstr(e.t)}<td>${hm(e.t)}<td>${f2(e.h)}<td>${e.hi?'Pasang':'Surut'}</tr>`).join('');
+let o='<tr><th>Tarikh'+[...Array(24).keys()].map(x=>'<th>'+x).join('')+'</tr>';for(let i=0;i<T.length;i+=24)o+='<tr><td>'+dstr(T[i])+H.slice(i,i+24).map(v=>'<td>'+f2(v)).join('')+'</tr>';$('tj').innerHTML=o;$('rep').classList.add('hide');$('print').disabled=true});
+const pn=()=>slug()+'_ramalan_'+S.pre.y+(S.pre.m===''?'':'_'+p2(+S.pre.m+1));
+on('savej',()=>{const p=S.pre,o=['JADUAL RAMALAN PASANG SURUT',$('nama').value+', '+$('lok').value,'Tinggi dalam meter di atas '+p.dn+'. Masa UTC+'+S.ana.tz];let mo=-1;for(let i=0;i<p.T.length;i+=24){const d=D(p.T[i]);if(d.getUTCMonth()!==mo){mo=d.getUTCMonth();o.push('',BLN[mo].toUpperCase()+' '+p.y,'Hari'+[...Array(24).keys()].map(x=>String(x).padStart(6)).join(''))}o.push(String(d.getUTCDate()).padStart(4)+p.H.slice(i,i+24).map(v=>f2(v).padStart(6)).join(''))}save(pn()+'.txt',o.join('\r\n'))});
+on('saveh',()=>save(pn()+'_pasang_surut.csv','\ufeffTarikh,Masa,Tinggi (m),Jenis\r\n'+S.pre.hl.map(e=>[dstr(e.t),hm(e.t),f2(e.h),e.hi?'Pasang':'Surut'].join(',')).join('\r\n'),'text/csv'));
+on('savet',()=>save(pn()+'_jam.txt',S.pre.T.map((x,i)=>{const d=D(x);return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),0,f3(S.pre.H[i])].join(',')}).join('\r\n')));
+on('savem',async()=>save(pn()+'.mnt',await run('Mengira setiap minit…','minute',S.ana.con,S.pre.z,S.pre.a-tzms(),S.pre.b-tzms(),tzms())));
+/* 5 Laporan */
+on('dorep',async()=>{if(!S.ana)throw Error('Jalankan analisis dahulu.');if(!S.pre)throw Error('Kira ramalan dahulu supaya jadual pasang surut boleh dimasukkan.');const r=S.ana,p=S.pre,N=esc($('nama').value||'Stesen tanpa nama'),dms=(v,a,b)=>{if(v==='')return'';const x=Math.round(Math.abs(v)*3600);return(x/3600|0)+'° '+p2((x/60|0)%60)+"' "+p2(x%60)+'" '+(v<0?b:a)},head=(t,s='')=>`<div class="pg"><h3>${t}</h3><p class="sub">${N}${s?'. '+s:''}</p>`,kv=a=>'<table>'+a.map(([k,v])=>`<tr><td>${k}<td>${v}</tr>`).join('')+'</table>';
+let o=head('Butiran stesen dan aras pasang surut')+kv([['Lokasi',esc($('lok').value)],['Garis lintang',dms($('lat').value,'U','S')],['Garis bujur',dms($('lon').value,'T','B')],['Zon masa','UTC+'+r.tz]].concat(r.src?[]:[['Data mula',dstr(r.start+tzms())],['Data tamat',dstr(r.end+tzms())],['Tempoh',r.days.toFixed(1)+' hari'],['Tapisan',S.clean?S.clean.info:'Tidak ditapis'],['Sisihan piawai',f3(r.sd)+' m']],[['Aras laut purata di atas sifar tolok',f3(r.z0)+' m'],['Jenis pasang surut',typ()+' (F = '+f3(S.lev.F)+')']]))+`<div class="two" style="margin-top:18px"><div><b>Di atas LAT (m)</b><table>${ltab('lat')}</table></div><div><b>Di atas ISLW (m)</b><table>${ltab('islw')}</table></div></div><p>LAT dan HAT ialah aras terendah dan tertinggi dalam ramalan 2020 hingga 2038.</p></div>`;
+const half=Math.ceil(r.con.length/2),ct=a=>'<table><tr><th>Pemalar<th>Amplitud (m)<th>Fasa g (°)</tr>'+a.map(c=>`<tr><td>${c.name}${c.inferred?' *':''}<td>${c.amp.toFixed(4)}<td>${gz(c).toFixed(1)}</tr>`).join('')+'</table>';o+=head('Pemalar harmonik','Fasa merujuk UTC+'+r.tz)+`<div class="two">${ct(r.con.slice(0,half))}${ct(r.con.slice(half))}</div>${r.con.some(c=>c.inferred)?'<p>* Dianggar daripada juzuk utama.</p>':''}</div>`;
+const mp=moonPhases(p.a-tzms(),p.b-tzms()).map(x=>({...x,t:x.t+tzms()}));for(let m=D(p.a).getUTCMonth(),e=p.m===''?11:m;m<=e;m++){const n=D(Date.UTC(p.y,m+1,0)).getUTCDate();o+=head('Masa dan ketinggian air pasang surut',BLN[m]+' '+p.y+'. Meter di atas '+p.dn+', UTC+'+r.tz)+'<div class="cal">';for(let d=1;d<=n;d++){const a=Date.UTC(p.y,m,d),b=a+864e5,f=mp.find(x=>x.t>=a&&x.t<b);o+=`<div><b><span>${d} ${HR[D(a).getUTCDay()]}</span><span style="font-weight:400">${f?FASA[f.phase]:''}</span></b>`+p.hl.filter(x=>x.t>=a&&x.t<b).map(x=>`<p><span>${hm(x.t)}</span><span>${x.hi?'P':'S'}</span><span>${f2(x.h)}</span></p>`).join('')+'</div>'}o+='</div><p>P: air pasang. S: air surut.</p></div>'}
+const d=S.clean||S.raw;if(d&&!r.src){const day=new Map(),mon={},need=864e5/S.raw.step*.9;for(let i=0;i<d.t.length;i++){const k=Math.floor(d.t[i]/864e5);let q=day.get(k);if(!q)day.set(k,q=[0,0]);q[0]+=d.h[i];q[1]++;const x=D(d.t[i]),mk=x.getUTCFullYear()*12+x.getUTCMonth(),z=mon[mk]=mon[mk]||{hi:-1e9,lo:1e9,s:0,n:0};if(d.h[i]>z.hi){z.hi=d.h[i];z.ht=d.t[i]}if(d.h[i]<z.lo){z.lo=d.h[i];z.lt=d.t[i]}}
+for(const[k,q]of day)if(q[1]>=need){const x=D(k*864e5),z=mon[x.getUTCFullYear()*12+x.getUTCMonth()];z.s+=q[0]/q[1];z.n++}const ys=[...new Set(Object.keys(mon).map(k=>k/12|0))];
+for(const y of ys){o+=head('Aras laut purata harian dan bulanan',y+'. Meter di atas sifar tolok')+'<table><tr><th>Hari'+BLN.map(b=>'<th>'+b.slice(0,3)).join('')+'</tr>';for(let i=1;i<=31;i++)o+='<tr><td>'+i+BLN.map((_,m)=>{const x=Date.UTC(y,m,i),q=D(x).getUTCMonth()===m&&day.get(x/864e5);return'<td>'+(q&&q[1]>=need?f3(q[0]/q[1]):'')}).join('')+'</tr>';o+='<tr><th style="text-align:left">Purata'+BLN.map((_,m)=>{const z=mon[y*12+m];return'<th>'+(z&&z.n?f3(z.s/z.n):'')}).join('')+'</tr></table><p>Purata mudah bagi hari yang mempunyai sekurang-kurangnya 90% bacaan.'+(S.clean?' Data telah ditapis: '+S.clean.info+'.':'')+'</p></div>';
+o+=head('Aras laut tertinggi dan terendah',y+'. Meter di atas sifar tolok')+'<table><tr><th>Bulan<th>Tertinggi<th>Masa<th>Terendah<th>Masa</tr>'+BLN.map((b,m)=>{const z=mon[y*12+m];return z?`<tr><td>${b}<td>${f3(z.hi)}<td>${dstr(z.ht)} ${hm(z.ht)}<td>${f3(z.lo)}<td>${dstr(z.lt)} ${hm(z.lt)}</tr>`:''}).join('')+'</table>'+(S.clean?'<p>Data telah ditapis: '+S.clean.info+'. Semak bacaan asal bagi kejadian ekstrem.</p>':'')+'</div>'}}
+$('rep').innerHTML=o;$('rep').classList.remove('hide');setTimeout(()=>$('print').disabled=false)});$('print').onclick=()=>print();
+go(0);
+</script></body></html>
