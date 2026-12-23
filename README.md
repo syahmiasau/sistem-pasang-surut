@@ -16,9 +16,10 @@ Satu aplikasi web yang menggabungkan alat pemprosesan data pasang surut format *
 | **Analisis Harmonik** | Pembukuan pemalar harmonik daripada fail .rpt (Totis): H (cm), fasa κ & g, halaman Aras Air / Datum, PDF buku (Calibri, margin jilid boleh laras) & CSV |
 | **Ramalan STAP** | (Buku Ramalan) Tukar jadual ramalan HLW raw (.xlsx, datum carta) kepada fail STAP: `mypsgsurut.csv` (H/L), `hlw portal.csv` (MSL) dan `perbani.csv` (tertinggi bulanan, STATUS 2 bagi nilai tertinggi); pilihan Excel semakan ikut susunan fail contoh `ramalan mypsgsurut.xlsx` |
 | **Cerapan vs Ramalan** | Kawalan mutu (QC) data cerapan berbanding ramalan, pengesanan anomali, pembetulan graf, penukar format, penerbitan buku JUPEM |
+| **Pasut** | (Pemprosesan Data) Baca dan tapis data tolok, analisis harmonik (MSL, LAT, HAT, ISLW, sehingga 64 juzuk), ramalan bulanan/tahunan dan laporan untuk dicetak. Semua kiraan dibuat dalam pelayar; penerimaan hasil untuk serahan rasmi JUPEM belum disahkan |
 
 Halaman **Home** memaparkan semua modul; tukar halaman melalui bar navigasi di bahagian atas. Data yang dimuatkan dalam setiap modul kekal apabila bertukar tab.
-Pautan terus: `.../#home`, `.../#tcurve`, `.../#rekod`, `.../#analisis`, `.../#perbandingan`, `.../#infografik`, `.../#harmonik` atau `.../#ramalan`.
+Pautan terus: `.../#home`, `.../#tcurve`, `.../#rekod`, `.../#analisis`, `.../#perbandingan`, `.../#pasut`, `.../#infografik`, `.../#harmonik` atau `.../#ramalan`.
 
 ## Jalankan di komputer
 

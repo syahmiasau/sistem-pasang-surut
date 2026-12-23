@@ -6,12 +6,13 @@
  *  - Analisis / Pembukuan Aras Laut (Tertinggi, Terendah, Min Bulanan/Tahunan, Graf Variasi)
  *  - RLS → SH (data mentah RLS setiap minit → fail SH format SHD, semak spike & data sejam)
  *  - Perbandingan Cerapan & Ramalan (kawalan mutu, pembetulan graf, penerbitan JUPEM)
+ *  - Pasut (tapis cerapan, analisis harmonik, ramalan & laporan daripada data tolok)
  *  - Editor Infografik Aras Pasang Surut (rajah A4 dengan tajuk boleh diseret)
  *  - Pembukuan Analisis Harmonik (fail .rpt Totis → halaman buku pemalar harmonik)
  *  - Ramalan STAP (jadual ramalan HLW → fail mypsgsurut, HLW portal & perbani)
  *
  * Setiap halaman ada alamat sendiri (#home, #tcurve, #rekod, #analisis, #rlssh, #perbandingan,
- * #infografik, #harmonik, #ramalan) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
+ * #pasut, #infografik, #harmonik, #ramalan) supaya butang Back/Forward pelayar dan pautan terus (cth. dari Blogger) berfungsi.
  * Setiap modul kekal dipasang (mounted) supaya data & tetapan tidak hilang apabila bertukar halaman.
  *
  * @license
@@ -21,7 +22,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Activity, ArrowRight, FileDown, BookMarked, BookOpen, BarChart3, CalendarClock, Database, GitCompareArrows, Home,
-  ChevronDown, ChevronRight, Image as ImageIcon, LineChart, Waves, X,
+  ChevronDown, ChevronRight, Image as ImageIcon, LineChart, Waves, ChartSpline, X,
 } from 'lucide-react';
 import TcurveApp from './modules/tcurve/App.tsx';
 import RekodApp from './modules/rekod/App.tsx';
@@ -32,7 +33,7 @@ import InfografikApp from './modules/infografik/App.tsx';
 import RamalanApp from './modules/ramalan/App.tsx';
 import logoUrl from './assets/logo.png';
 
-type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'rlssh' | 'perbandingan' | 'infografik' | 'harmonik' | 'ramalan';
+type ModuleKey = 'tcurve' | 'rekod' | 'analisis' | 'rlssh' | 'perbandingan' | 'pasut' | 'infografik' | 'harmonik' | 'ramalan';
 type PageKey = 'home' | ModuleKey;
 
 interface ModuleDef {
@@ -86,6 +87,14 @@ const MODULES: ModuleDef[] = [
     accent: 'from-amber-500 to-orange-700',
   },
   {
+    key: 'pasut',
+    label: 'Pasut',
+    subtitle: 'Tapis data tolok, analisis harmonik, ramalan & laporan pasang surut',
+    features: ['Baca & tapis data tolok', 'MSL, LAT, HAT & ISLW', 'Sehingga 64 juzuk harmonik', 'Ramalan & laporan PDF'],
+    icon: ChartSpline,
+    accent: 'from-teal-500 to-cyan-800',
+  },
+  {
     key: 'infografik',
     label: 'Infografik Aras',
     subtitle: 'Editor rajah aras pasang surut A4 dengan tajuk boleh diseret',
@@ -124,9 +133,9 @@ const GROUPS: GroupDef[] = [
   {
     key: 'pemprosesan',
     title: 'Pemprosesan Data',
-    description: 'Tukar data mentah RLS kepada SH, kemudian semak dan proses cerapan berbanding ramalan.',
+    description: 'Tukar data mentah RLS kepada SH, kemudian semak dan proses cerapan berbanding ramalan atau jalankan analisis harmonik.',
     icon: Database,
-    modules: ['rlssh', 'perbandingan'],
+    modules: ['rlssh', 'perbandingan', 'pasut'],
   },
   {
     key: 'buku-rekod',
@@ -301,10 +310,12 @@ function HomePage({ onOpenGroup }: { onOpenGroup: (key: string) => void }) {
 export default function App() {
   const [page, setPage] = useState<PageKey>(pageFromHash);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  // Modul Harmonik (halaman HTML berasingan) hanya dimuatkan apabila mula-mula dibuka
+  // Modul Harmonik & Pasut (halaman HTML berasingan) hanya dimuatkan apabila mula-mula dibuka
   const [harmonikLoaded, setHarmonikLoaded] = useState(false);
+  const [pasutLoaded, setPasutLoaded] = useState(false);
   useEffect(() => {
     if (page === 'harmonik') setHarmonikLoaded(true);
+    if (page === 'pasut') setPasutLoaded(true);
   }, [page]);
 
   // Ikut #alamat (klik aplikasi, pautan dari Blogger, butang Back/Forward)
@@ -405,6 +416,15 @@ export default function App() {
       </div>
       <div className="module-perbandingan flex-1 flex flex-col" hidden={page !== 'perbandingan'}>
         <PerbandinganApp isActive={page === 'perbandingan'} />
+      </div>
+      <div className="module-pasut flex-1 flex flex-col" hidden={page !== 'pasut'}>
+        {pasutLoaded && (
+          <iframe
+            src={`${import.meta.env.BASE_URL}pasut/index.html`}
+            title="Pasut: pemprosesan data pasang surut"
+            className="w-full flex-1 border-0 bg-white min-h-[calc(100vh-120px)]"
+          />
+        )}
       </div>
       <div className="module-infografik flex-1 flex flex-col" hidden={page !== 'infografik'}>
         <InfografikApp />
