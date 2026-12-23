@@ -8,6 +8,25 @@ Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengik
 - Pilihan ketiga **Pasut** dalam Pemprosesan Data (`#pasut`): baca dan tapis data tolok, analisis harmonik
   (MSL, LAT, HAT, ISLW, sehingga 64 juzuk), ramalan dan laporan. Senarai stesen ikut daftar stesen T CURVE.
 
+## [1.7.3] — 2026-12-23
+
+### Dibaiki (Perbandingan — banyak stesen & banyak tahun)
+- Bertukar stesen tidak lagi memadam data yang sedang diproses. Ruang kerja setiap stesen (data, sejarah
+  Undo/Redo, tahun, fail Gabungan Data Tahunan) disimpan dan dipulihkan bila stesen itu dipilih semula.
+- Fail Gabungan Data Tahunan stesen lain tidak lagi terbawa ke stesen baharu (punca data stesen bercampur).
+- "Muatkan ke Ruang Kerja" selepas gabungan kini hanya menggantikan tahun itu; tahun lain stesen yang sama
+  dikekalkan, jadi stesen boleh diproses tahun demi tahun. Gabungan kini boleh di-Undo.
+- Memilih tahun yang belum ada data tidak lagi menggantikan data pengguna dengan data contoh; tahun itu
+  ditambah kosong. Memilih tahun dari senarai kini juga memuatkan tahun itu (dahulu graf kosong).
+- Titik data sentiasa disusun ikut masa (tahun → bulan → hari → jam) supaya garis graf tidak berpatah balik
+  bila data banyak tahun digabung.
+
+### Dioptimumkan
+- Graf setahun / banyak tahun hanya melukis nilai min & max bagi setiap ½ piksel. Puncak, lembah dan jurang
+  kekal tepat, tetapi bilangan titik yang dilukis berkurang berpuluh kali ganda. Paparan bulanan tidak berubah.
+- Sejarah Undo/Redo dihadkan kepada 30 langkah dan disalin tanpa JSON, jadi memori pelayar tidak penuh bila
+  banyak tahun dimuatkan.
+
 ## [1.7.2] — 2026-12-22
 
 ### Dibaiki (Perbandingan Cerapan & Ramalan)
