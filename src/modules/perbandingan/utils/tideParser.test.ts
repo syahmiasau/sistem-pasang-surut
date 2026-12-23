@@ -85,3 +85,21 @@ test('gabung tahun: jam kosong null, data tahun lain tidak dipinjam, fail bercan
   assert.equal(res.conflictPairs.get('a.txt ↔ b.txt'), 12);
   assert.equal(res.otherYearDays.get(2024), 1);
 });
+
+test('graf: pengurangan titik kekalkan puncak, lembah & sempadan jurang', async () => {
+  const { decimateIndices } = await import('./chartDecimate.ts');
+  const pts: TidePoint[] = [];
+  for (let i = 0; i < 3 * 8760; i++) {
+    const gap = i >= 5000 && i < 5400; // jurang 400 jam
+    pts.push({ y: 2023 + Math.floor(i / 8760), m: 1, d: 1, h: i % 24, label: '',
+      val: gap ? null : Math.round(280 + 120 * Math.sin((2 * Math.PI * i) / 12.42)), predVal: null });
+  }
+  const idx = decimateIndices(pts, 1000)!;
+  assert.ok(idx.length < pts.length / 5, `dikurangkan (${idx.length})`);
+  const vals = pts.filter((p) => p.val !== null).map((p) => p.val as number);
+  const kept = idx.map((i) => pts[i].val).filter((v): v is number => v !== null);
+  assert.equal(Math.max(...kept), Math.max(...vals));
+  assert.equal(Math.min(...kept), Math.min(...vals));
+  assert.ok(idx.includes(4999) && idx.includes(5000) && idx.includes(5399) && idx.includes(5400), 'sempadan jurang dikekalkan');
+  assert.equal(decimateIndices(pts.slice(0, 744), 1000), null, 'sebulan: lukis semua titik');
+});
