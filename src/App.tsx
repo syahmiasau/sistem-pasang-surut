@@ -127,15 +127,17 @@ interface GroupDef {
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   modules: ModuleKey[];
+  /** Aplikasi yang dibuka terus (tanpa popup senarai) */
+  direct?: ModuleKey;
 }
 
 const GROUPS: GroupDef[] = [
   {
     key: 'pemprosesan',
     title: 'Pemprosesan Data',
-    description: 'Tukar data mentah RLS kepada SH, kemudian semak dan proses cerapan berbanding ramalan atau jalankan analisis harmonik.',
+    description: 'Tukar data mentah RLS kepada SH, kemudian semak dan proses cerapan berbanding ramalan.',
     icon: Database,
-    modules: ['rlssh', 'perbandingan', 'pasut'],
+    modules: ['rlssh', 'perbandingan'],
   },
   {
     key: 'buku-rekod',
@@ -150,6 +152,14 @@ const GROUPS: GroupDef[] = [
     description: 'Penerbitan buku ramalan pasang surut.',
     icon: CalendarClock,
     modules: ['ramalan'],
+  },
+  {
+    key: 'pasut',
+    title: 'Pasut',
+    description: 'Tapis data tolok, analisis harmonik, ramalan dan laporan pasang surut dalam satu aplikasi.',
+    icon: ChartSpline,
+    modules: ['pasut'],
+    direct: 'pasut',
   },
 ];
 
@@ -260,7 +270,7 @@ function GroupPopup({ group, onClose }: { group: GroupDef; onClose: () => void }
 function HomePage({ onOpenGroup }: { onOpenGroup: (key: string) => void }) {
   return (
     <div className="flex-1 bg-gradient-to-b from-slate-100 to-white">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="text-center mb-10">
           <img src={logoUrl} alt="Logo MY Pasang Surut JUPEM" className="w-28 h-28 mx-auto mb-4 drop-shadow-md" />
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">MY PASANG SURUT JUPEM</h1>
@@ -270,7 +280,7 @@ function HomePage({ onOpenGroup }: { onOpenGroup: (key: string) => void }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {GROUPS.map((g, gi) => {
             const GIcon = g.icon;
             const n = g.modules.length;
@@ -344,6 +354,15 @@ export default function App() {
 
   const currentModule = page === 'home' ? undefined : moduleByKey(page);
   const currentGroup = currentModule ? groupOfModule(currentModule.key) : undefined;
+  const onGroup = (key: string) => {
+    const g = GROUPS.find((x) => x.key === key);
+    if (g?.direct) {
+      setOpenGroup(null);
+      window.location.hash = g.direct;
+    } else {
+      setOpenGroup(key);
+    }
+  };
   const popupGroup = GROUPS.find((g) => g.key === openGroup);
 
   return (
@@ -374,18 +393,18 @@ export default function App() {
               return (
                 <button
                   key={g.key}
-                  onClick={() => setOpenGroup(g.key)}
-                  aria-haspopup="dialog"
+                  onClick={() => onGroup(g.key)}
+                  aria-haspopup={g.direct ? undefined : 'dialog'}
                   title={g.description}
                   className={navBtn(active)}
                 >
                   <GIcon className={`w-4 h-4 ${active ? 'text-blue-700' : 'text-slate-400'}`} />
                   <span>{gi + 1}. {g.title}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 ${active ? 'text-slate-500' : 'text-slate-500'}`} />
+                  {!g.direct && <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
                 </button>
               );
             })}
-            {currentModule && currentGroup && (
+            {currentModule && currentGroup && !currentGroup.direct && (
               <span className="flex items-center gap-1.5 text-xs text-slate-300 ml-2 whitespace-nowrap">
                 <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                 <span className="text-slate-400">{currentGroup.title}</span>
@@ -399,7 +418,7 @@ export default function App() {
 
       {popupGroup && <GroupPopup group={popupGroup} onClose={() => setOpenGroup(null)} />}
 
-      {page === 'home' && <HomePage onOpenGroup={setOpenGroup} />}
+      {page === 'home' && <HomePage onOpenGroup={onGroup} />}
 
       {/* Modul — kekal dipasang, hanya halaman aktif dipaparkan */}
       <div className="module-tcurve flex-1 flex flex-col" hidden={page !== 'tcurve'}>
