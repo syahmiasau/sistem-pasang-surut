@@ -1,4 +1,5 @@
 import React from 'react';
+import { JUPEM_STAPS } from '../utils/tideStations';
 import { YearDataset } from '../types/tide';
 import { Calendar, Download, Eye, Upload, FileSpreadsheet, Edit3 } from 'lucide-react';
 import { PageNumberControl } from '../../../lib/pageNumbering.tsx';
@@ -10,6 +11,10 @@ interface WorkspaceToolbarProps {
   onSelectYear: (year: number) => void;
   stationDisplayName: string;
   onOpenStationEditor: () => void;
+  /** Pilih stesen daripada senarai 21 STAPS (nama buku bertukar serta-merta) */
+  onSelectStation?: (name: string) => void;
+  /** true jika stesen tidak dapat dikenal pasti secara automatik */
+  stationUnknown?: boolean;
   onOpenImport: () => void;
   onOpenInspector: () => void;
   onExportCsv: () => void;
@@ -24,6 +29,8 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
   onSelectYear,
   stationDisplayName,
   onOpenStationEditor,
+  onSelectStation,
+  stationUnknown = false,
   onOpenImport,
   onOpenInspector,
   onExportCsv,
@@ -39,9 +46,28 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           {/* Station Badge with Edit */}
           <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200/80">
-            <span className="text-xs font-bold text-slate-800 tracking-wide uppercase">
-              {stationDisplayName}
-            </span>
+            {onSelectStation ? (
+              <select
+                aria-label="Pilih stesen"
+                title="Pilih stesen (21 STAPS)"
+                value={JUPEM_STAPS.some(s => s.name === stationDisplayName.toUpperCase()) ? stationDisplayName.toUpperCase() : '__custom'}
+                onChange={(e) => { if (e.target.value !== '__custom') onSelectStation(e.target.value); }}
+                className={`text-xs font-bold tracking-wide uppercase bg-transparent outline-none cursor-pointer max-w-[200px] ${
+                  stationUnknown ? 'text-rose-700' : 'text-slate-800'
+                }`}
+              >
+                {!JUPEM_STAPS.some(s => s.name === stationDisplayName.toUpperCase()) && (
+                  <option value="__custom">{stationDisplayName.toUpperCase()}{stationUnknown ? ' — sila pilih stesen' : ''}</option>
+                )}
+                {JUPEM_STAPS.map((s, i) => (
+                  <option key={s.name} value={s.name}>{`${i + 1}. ${s.name}`}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-xs font-bold text-slate-800 tracking-wide uppercase">
+                {stationDisplayName}
+              </span>
+            )}
             <span className="text-[11px] text-slate-500 font-mono">
               ({yearData.stationId})
             </span>

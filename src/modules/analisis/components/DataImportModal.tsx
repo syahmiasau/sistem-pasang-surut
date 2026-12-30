@@ -25,28 +25,29 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
   if (!isOpen) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
+    if (e.target.files && e.target.files.length > 0) {
+      processFiles(Array.from(e.target.files));
     }
+    e.target.value = '';
   };
 
-  const processFile = (file: File) => {
+  // Boleh pilih banyak fail sekaligus (cth. fail bulanan SH/SHD satu tahun): semua digabung, hari
+  // bertindih digabung sekali sahaja, dan nama stesen dikenal pasti daripada nama fail.
+  const processFiles = async (files: File[]) => {
     setErrorMsg(null);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content && content.trim().length > 0) {
-        onImportContent(content, file.name);
-        onClose();
-      } else {
+    try {
+      const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name));
+      const texts = await Promise.all(sorted.map(f => f.text()));
+      const nonEmpty = sorted.filter((_, i) => texts[i] && texts[i].trim().length > 0);
+      if (nonEmpty.length === 0) {
         setErrorMsg('Fail yang dimuat naik kosong atau tidak sah.');
+        return;
       }
-    };
-    reader.onerror = () => {
+      onImportContent(texts.filter(t => t && t.trim().length > 0).join('\n'), nonEmpty.map(f => f.name).join('; '));
+      onClose();
+    } catch {
       setErrorMsg('Ralat semasa membaca fail.');
-    };
-    reader.readAsText(file);
+    }
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -63,8 +64,8 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      processFiles(Array.from(e.dataTransfer.files));
     }
   };
 
@@ -156,7 +157,7 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".txt,.shd"
+                multiple
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -167,7 +168,11 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
                 Pilih atau seret fail SHD ke sini
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Menyokong fail teks .TXT atau .SHD tolok air (cth: SHD22.TXT)
+                Fail teks SHD / SH tolok air (cth: SHD22_Langkawi.TXT, sh_sdk_010525-270525.txt).
+                Boleh pilih <strong>banyak fail sekaligus</strong> (cth. 12 fail bulanan).
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Nama stesen dikenal pasti sendiri daripada nama fail; boleh ditukar dalam senarai stesen.
               </p>
               <button
                 type="button"

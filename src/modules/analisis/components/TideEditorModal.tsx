@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { YearDataset, MonthSummary } from '../types/tide';
 import { X, Settings2, RotateCcw, Check } from 'lucide-react';
 import { MALAY_MONTH_NAMES } from '../utils/tideStations';
@@ -20,6 +20,15 @@ export const TideEditorModal: React.FC<TideEditorModalProps> = ({
 }) => {
   const [editedStationName, setEditedStationName] = useState(stationName);
   const [editedMonths, setEditedMonths] = useState<MonthSummary[]>(yearData.monthlySummaries);
+
+  // Setiap kali dibuka: ambil nama stesen & data tahun SEMASA.
+  // Dahulu nilai awal (contoh Langkawi 2022) kekal, jadi Simpan menimpa data fail baharu.
+  useEffect(() => {
+    if (isOpen) {
+      setEditedStationName(stationName);
+      setEditedMonths(yearData.monthlySummaries);
+    }
+  }, [isOpen, stationName, yearData]);
 
   if (!isOpen) return null;
 
