@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { parseShdContent } from './utils/shdParser';
+import { findStationFromFileName } from './utils/tideStations';
 import { ParsedShdResult, YearDataset } from './types/tide';
 import { TideBookletDocument } from './components/TideBookletDocument';
 import { Header } from './components/Header';
@@ -50,7 +51,8 @@ export default function App() {
         throw new Error('Gagal memuat turun fail SHD22.');
       }
       const text = await res.text();
-      const parsed = parseShdContent(text);
+      const parsed = parseShdContent(text, { fileName: 'SHD22_Langkawi.TXT' });
+      setError(null);
       setParsedResult(parsed);
 
       // Prefer year 2022 if available as it contains full 12 months data
@@ -77,23 +79,46 @@ export default function App() {
     loadDefaultShd();
   }, []);
 
-  // Handle new raw content imported via upload or paste
+  // Handle new raw content imported via upload or paste (fileName boleh "a.txt; b.txt" bagi banyak fail)
   const handleImportContent = (content: string, fileName?: string) => {
     try {
-      const parsed = parseShdContent(content);
+      const names = (fileName || '').split(';').map(s => s.trim()).filter(Boolean);
+      // Semak semua fail daripada stesen yang sama (ikut nama fail)
+      const stationsInFiles = Array.from(
+        new Set(names.map(n => findStationFromFileName(n)?.name).filter((s): s is string => Boolean(s)))
+      );
+      if (stationsInFiles.length > 1) {
+        throw new Error(
+          `Fail yang dipilih datang dari stesen berbeza (${stationsInFiles.join(', ')}). Sila masukkan fail satu stesen pada satu masa.`
+        );
+      }
+      const parsed = parseShdContent(content, { fileName: names[0] });
+      setError(null);
       setParsedResult(parsed);
       if (parsed.availableYears.length > 0) {
-        // Pick 2022 if present, else first year
-        const preferredYear = parsed.availableYears.includes(2022)
-          ? 2022
-          : parsed.availableYears[0];
-        setSelectedYear(preferredYear);
+        // Buka tahun yang paling banyak hari sah (bukan tahun 2022 / tahun terkini secara membuta)
+        const bestYear = [...parsed.availableYears].sort(
+          (a, b) =>
+            parsed.yearsData[b].totalValidDays - parsed.yearsData[a].totalValidDays || b - a
+        )[0];
+        setSelectedYear(bestYear);
       }
       setCustomStationName(parsed.stationName);
-      setFeedbackToast({
-        message: `Fail ${fileName || 'SHD'} berjaya diproses (${parsed.rawDayCount} hari).`,
-        type: 'success'
-      });
+      const label = names.length > 1 ? `${names.length} fail` : `Fail ${names[0] || 'SHD'}`;
+      const notes: string[] = [];
+      if (parsed.duplicateDays) notes.push(`${parsed.duplicateDays} hari bertindih digabung sekali sahaja`);
+      if (parsed.conflictHours) notes.push(`${parsed.conflictHours} jam bertindih berbeza nilai (bacaan pertama dikekalkan)`);
+      if (parsed.stationSource === 'unknown') {
+        setFeedbackToast({
+          message: `${label} diproses (${parsed.rawDayCount} hari), tetapi stesen tidak dapat dikenal pasti dari nama fail. Sila pilih stesen dalam senarai di atas.`,
+          type: 'info'
+        });
+      } else {
+        setFeedbackToast({
+          message: `${label} berjaya diproses: ${parsed.stationName}, ${parsed.rawDayCount} hari${notes.length ? ` (${notes.join('; ')})` : ''}.`,
+          type: parsed.conflictHours ? 'info' : 'success'
+        });
+      }
     } catch (err: any) {
       setError(err.message || 'Gagal memproses kandungan fail SHD.');
       setFeedbackToast({
@@ -101,6 +126,18 @@ export default function App() {
         type: 'error'
       });
     }
+  };
+
+  // Pilih stesen dari senarai: nama tajuk & jadual buku bertukar serta-merta
+  const handleSelectStation = (name: string) => {
+    setCustomStationName(name);
+    if (parsedResult) {
+      const yearsData = Object.fromEntries(
+        Object.entries(parsedResult.yearsData as Record<number, YearDataset>).map(([y, d]) => [y, { ...d, stationName: name }])
+      ) as typeof parsedResult.yearsData;
+      setParsedResult({ ...parsedResult, stationName: name, stationSource: 'file-name', yearsData });
+    }
+    setFeedbackToast({ message: `Stesen ditukar kepada ${name}.`, type: 'success' });
   };
 
   // Handle manual adjustments from Editor modal
@@ -191,6 +228,8 @@ export default function App() {
           onSelectYear={(yr) => setSelectedYear(yr)}
           stationDisplayName={customStationName}
           onOpenStationEditor={() => setIsEditorModalOpen(true)}
+          onSelectStation={handleSelectStation}
+          stationUnknown={parsedResult.stationSource === 'unknown' && customStationName === parsedResult.stationName}
           onOpenImport={() => setIsImportModalOpen(true)}
           onOpenInspector={() => setIsInspectorModalOpen(true)}
           onExportCsv={handleExportCsv}

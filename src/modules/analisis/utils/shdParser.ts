@@ -4,12 +4,22 @@
  */
 
 import type { DayRecord, MonthSummary, ParsedShdResult, YearDataset } from '../types/tide.ts';
-import { getStationName, MALAY_MONTH_NAMES, ENGLISH_MONTH_NAMES } from './tideStations.ts';
+import { resolveStation, MALAY_MONTH_NAMES, ENGLISH_MONTH_NAMES } from './tideStations.ts';
+import { extractShdDayBlocks } from '../../perbandingan/utils/tideParser.ts';
 
 export interface ParserOptions {
   customStationName?: string;
+  /** Nama fail: digunakan untuk mengenal pasti stesen secara automatik (cth. sh_sdk_... → SANDAKAN) */
+  fileName?: string;
   missingDayThreshold?: number; // days below which month is marked incomplete (default: 25)
   zeroAsMissing?: boolean; // treat 0 as missing sensor reading (default: true)
+}
+
+/** Kod stesen = baris pertama yang hanya digit (bukan baris tarikh / bacaan) */
+function detectStationId(lines: string[]): string {
+  const first = lines.find(l => l.trim().length > 0)?.trim() ?? '';
+  if (first && !first.includes(',') && /^\d{4,6}$/.test(first)) return first;
+  return '';
 }
 
 export function parseShdContent(rawContent: string, options: ParserOptions = {}): ParsedShdResult {
@@ -22,87 +32,68 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
     throw new Error('Fail SHD kosong atau tiada kandungan yang sah.');
   }
 
-  // First line is station code (e.g., 74061)
-  let stationId = '74061';
-  let startIndex = 0;
+  const stationId = detectStationId(lines);
+  const resolved = resolveStation(stationId, options.fileName);
+  const stationName = options.customStationName || resolved.name;
 
-  // Find the first line that looks like station id (doesn't have commas and is digits)
-  if (!lines[0].includes(',') && /^\d+$/.test(lines[0])) {
-    stationId = lines[0];
-    startIndex = 1;
-  } else if (!lines[0].includes(',')) {
-    stationId = lines[0];
-    startIndex = 1;
+  // Baca hari menggunakan pembaca SHD bersama (modul Perbandingan): menyokong YYYY,MM,DD dan format
+  // tarikh lain, "#N/A", 0 dan hari "0,0" sebagai jam kosong, serta mengekalkan kedudukan jam (0-23).
+  // Dahulu "#N/A" dibuang terus, jadi jam selepasnya beranjak dan jam puncak/surut tersalah.
+  const blocks = extractShdDayBlocks(rawContent);
+  if (blocks.length === 0) {
+    throw new Error(
+      'Tiada data harian dijumpai. Pastikan format SHD: baris tarikh (cth. 2025,05,01) diikuti 24 bacaan sejam (cm).'
+    );
   }
 
-  const stationName = options.customStationName || getStationName(stationId);
-
-  const days: DayRecord[] = [];
-  let i = startIndex;
-
-  while (i < lines.length) {
-    const line = lines[i];
-    const parts = line.split(',');
-
-    // Check for date line: YYYY,MM,DD
-    if (parts.length === 3 && parts[0].length === 4 && !isNaN(Number(parts[0]))) {
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10);
-      const day = parseInt(parts[2], 10);
-
-      const hourlyLevelsCm: number[] = [];
-      i++;
-
-      // Read up to 24 hourly values
-      while (i < lines.length && !lines[i].includes(',')) {
-        const val = parseFloat(lines[i]);
-        if (!isNaN(val)) {
-          hourlyLevelsCm.push(val);
-        }
-        i++;
-      }
-
-      // Check for summary line (SUM, MEAN)
-      let sumCm = 0;
-      let meanCm = 0;
-      let rawSummaryLine = '';
-
-      if (i < lines.length && lines[i].includes(',')) {
-        rawSummaryLine = lines[i];
-        const sumParts = lines[i].split(',');
-        if (sumParts.length >= 2) {
-          sumCm = parseFloat(sumParts[0]) || 0;
-          meanCm = parseFloat(sumParts[1]) || 0;
-        }
-        i++;
-      }
-
-      // Calculate valid hours
-      const validHours = hourlyLevelsCm.filter(h => (zeroAsMissing ? h > 0 : true));
-      const validCount = validHours.length;
-      const isComplete = validCount >= 24;
-
-      // If sum/mean weren't in file or zero, compute from hours
-      if (sumCm === 0 && validHours.length > 0) {
-        sumCm = validHours.reduce((acc, v) => acc + v, 0);
-        meanCm = sumCm / validHours.length;
-      }
-
-      days.push({
-        year,
-        month,
-        day,
-        hourlyLevelsCm,
-        sumCm,
-        meanCm,
-        validHoursCount: validCount,
-        isComplete,
-        rawSummaryLine
-      });
-    } else {
-      i++;
+  // Gabung hari berulang (fail bertindih / beberapa fail sekaligus): jam kosong diisi bacaan sah,
+  // bacaan sah pertama dikekalkan. Tanpa ini hari bertindih dikira dua kali dalam purata bulanan.
+  const byDate = new Map<string, (number | null)[]>();
+  const order: string[] = [];
+  let duplicateDays = 0;
+  let conflictHours = 0;
+  for (const b of blocks) {
+    const key = `${b.year}-${b.month}-${b.day}`;
+    const readings: (number | null)[] = Array.from({ length: 24 }, (_, h) => {
+      const v = b.readings[h];
+      if (v === null || v === undefined || isNaN(v)) return null;
+      if (zeroAsMissing && v <= 0) return null;
+      return v;
+    });
+    const prev = byDate.get(key);
+    if (!prev) {
+      byDate.set(key, readings);
+      order.push(key);
+      continue;
+    }
+    duplicateDays++;
+    for (let h = 0; h < 24; h++) {
+      if (readings[h] === null) continue;
+      if (prev[h] === null) prev[h] = readings[h];
+      else if (prev[h] !== readings[h]) conflictHours++;
     }
   }
+
+  const days: DayRecord[] = [];
+  for (const key of order) {
+    const [year, month, day] = key.split('-').map(Number);
+    const readings = byDate.get(key)!;
+    const valid = readings.filter((v): v is number => v !== null);
+    const sumCm = valid.reduce((acc, v) => acc + v, 0);
+    days.push({
+      year,
+      month,
+      day,
+      // 24 kedudukan tetap; 0 = tiada bacaan (diabaikan dalam semua pengiraan)
+      hourlyLevelsCm: readings.map(v => (v === null ? 0 : v)),
+      // Jumlah & purata dikira semula daripada bacaan sah (tidak bergantung pada baris ringkasan fail)
+      sumCm,
+      meanCm: valid.length > 0 ? sumCm / valid.length : 0,
+      validHoursCount: valid.length,
+      isComplete: valid.length >= 24,
+    });
+  }
+  days.sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day);
 
   // Group days by year
   const daysByYear: Record<number, DayRecord[]> = {};
@@ -124,6 +115,8 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
     const monthlySummaries: MonthSummary[] = [];
 
     let annualAllValidHours: number[] = [];
+    // Purata bulanan TANPA pembundaran, untuk purata tahunan yang tepat
+    const monthlyMeansExactCm: number[] = [];
 
     for (let m = 1; m <= 12; m++) {
       const monthDays = yearDays.filter(d => d.month === m);
@@ -135,7 +128,7 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
 
       for (const d of monthDays) {
         d.hourlyLevelsCm.forEach((val, idx) => {
-          if (!zeroAsMissing || val > 0) {
+          if (val > 0) {
             validHours.push({ val, day: d.day, hour: idx });
           }
         });
@@ -144,6 +137,7 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
       let highestM: number | null = null;
       let lowestM: number | null = null;
       let meanM: number | null = null;
+      let meanCmExact: number | null = null;
       let highestDay: number | undefined;
       let highestHour: number | undefined;
       let lowestDay: number | undefined;
@@ -163,7 +157,8 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
 
         highestM = Number((maxEntry.val / 100).toFixed(2));
         lowestM = Number((minEntry.val / 100).toFixed(2));
-        meanM = Number((sum / validHours.length / 100).toFixed(3));
+        meanCmExact = sum / validHours.length;
+        meanM = Number((meanCmExact / 100).toFixed(3));
 
         highestDay = maxEntry.day;
         highestHour = maxEntry.hour;
@@ -177,6 +172,7 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
       const daysInCurrentMonth = new Date(year, m, 0).getDate();
       const isIncomplete = validDays.length < Math.min(daysInCurrentMonth - 2, missingThreshold);
 
+      if (meanCmExact !== null) monthlyMeansExactCm.push(meanCmExact);
       monthlySummaries.push({
         month: m,
         monthNameMs: MALAY_MONTH_NAMES[m - 1],
@@ -195,12 +191,10 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
     }
 
     // Annual statistics
-    const validMonthlyMeans = monthlySummaries
-      .map(ms => ms.meanM)
-      .filter((m): m is number => m !== null);
-
-    const annualMeanM = validMonthlyMeans.length > 0
-      ? Number((validMonthlyMeans.reduce((acc, v) => acc + v, 0) / validMonthlyMeans.length).toFixed(3))
+    // Purata tahunan = purata bagi purata bulanan (seperti buku JUPEM), dikira daripada nilai
+    // bulanan yang belum dibundarkan supaya tiada ralat pembundaran berganda.
+    const annualMeanM = monthlyMeansExactCm.length > 0
+      ? Number((monthlyMeansExactCm.reduce((acc, v) => acc + v, 0) / monthlyMeansExactCm.length / 100).toFixed(3))
       : null;
 
     let annualHighestM: number | null = null;
@@ -242,9 +236,12 @@ export function parseShdContent(rawContent: string, options: ParserOptions = {})
   return {
     stationId,
     stationName,
+    stationSource: options.customStationName ? 'file-name' : resolved.source,
     availableYears,
     yearsData,
     rawLineCount: lines.length,
-    rawDayCount: days.length
+    rawDayCount: days.length,
+    duplicateDays,
+    conflictHours,
   };
 }

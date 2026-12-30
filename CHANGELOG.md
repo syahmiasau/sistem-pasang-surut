@@ -2,6 +2,27 @@
 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/); versi mengikut [SemVer](https://semver.org/).
 
+## [1.9.1] — 2026-12-30
+
+### Dibaiki (Analisis — Pembukuan Aras Laut)
+- Fail SHD/SH dengan `#N/A`, `0` atau hari `0,0` kini dibaca betul. Dahulu `#N/A` dibuang terus, jadi
+  bacaan jam seterusnya beranjak ke jam yang salah (jam puncak/surut tersalah). Pembaca kini menggunakan
+  pembaca SHD bersama modul Perbandingan dan sentiasa menyimpan 24 jam pada kedudukan sebenar.
+- Nama stesen dikenal pasti secara automatik daripada nama fail (cth. `sh_sdk_...` → SANDAKAN,
+  `SHD22_Langkawi` → PULAU LANGKAWI) bagi 21 STAPS. Jika tidak dikenal pasti, stesen ditanda merah dan
+  boleh dipilih daripada senarai 21 STAPS dalam bar alat; tajuk & jadual buku bertukar serta-merta.
+- Editor/Penentukuran kini sentiasa memaparkan stesen & data tahun semasa. Dahulu ia mengekalkan contoh
+  Langkawi 2022, jadi "Simpan" boleh menimpa data fail baharu dengan nilai Langkawi.
+- Boleh muat naik banyak fail sekaligus (cth. fail bulanan). Hari bertindih digabung sekali sahaja
+  (tidak dikira dua kali dalam purata), dan fail dari stesen berbeza ditolak dengan amaran.
+- Tahun yang dibuka selepas import ialah tahun yang paling banyak hari sah.
+- Nama pendek jadual ikut senarai STAPS (cth. PULAU TIOMAN → TIOMAN), bukan Langkawi sahaja.
+
+### Pengiraan
+- Disahkan dengan kiraan bebas: nilai Langkawi 2022 sama tepat dengan buku (cth. Jan 377 / 85 / 218.5,
+  tahunan 236.1) dan fail Sandakan 2024–2025 sama bagi setiap bulan.
+- Purata tahunan kini dikira daripada purata bulanan yang belum dibundarkan (elak ralat pembundaran berganda).
+
 ## [1.9.0] — 2026-12-23
 
 ### Diubah (Pasut)

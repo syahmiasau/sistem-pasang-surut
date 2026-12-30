@@ -1,4 +1,5 @@
 import React from 'react';
+import { getTableStationName } from '../utils/tideStations';
 import { BookPageTitle } from '../../../components/BookPageTitle.tsx';
 import { usePageNumbering, PageNumberFooter } from '../../../lib/pageNumbering.tsx';
 import { YearDataset } from '../types/tide';
@@ -26,8 +27,8 @@ export const TideBookletDocument: React.FC<TideBookletDocumentProps> = ({
   documentRef
 }) => {
   const stationDisplayName = (customStationName || yearData.stationName).trim().toUpperCase();
-  const tableStationUpper =
-    stationDisplayName === 'PULAU LANGKAWI' ? 'LANGKAWI' : stationDisplayName;
+  // Nama pendek jadual ikut senarai 21 STAPS (cth. PULAU LANGKAWI → LANGKAWI, PULAU TIOMAN → TIOMAN)
+  const tableStationUpper = getTableStationName(stationDisplayName);
   const tableStationTitle = toTitleCase(tableStationUpper);
   const months = yearData.monthlySummaries;
   const pn = usePageNumbering('analisis');

@@ -52,4 +52,10 @@ export interface ParsedShdResult {
   yearsData: Record<number, YearDataset>;
   rawLineCount: number;
   rawDayCount: number;
+  /** Dari mana nama stesen dikenal pasti; 'unknown' = pengguna perlu memilih stesen */
+  stationSource?: 'file-name' | 'station-code' | 'unknown';
+  /** Hari yang muncul lebih sekali (fail bertindih) dan telah digabung */
+  duplicateDays?: number;
+  /** Jam bertindih yang nilainya berbeza (bacaan pertama dikekalkan) */
+  conflictHours?: number;
 }
